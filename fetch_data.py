@@ -16,12 +16,13 @@ from email.utils import formatdate
 OUT = os.environ.get("DATA_FILE", "data.json")
 
 # Nibe-parametrar (myUplink parameterId -> ruta i dashboarden).
-# S-serien brukar använda dessa, men kör `--list` och justera om något saknas.
+# ID:n hämtade från er S735 (se loggen vid första körningen). Kör `--list` för alla.
 NIBE_MAP = {
-    "ute_varme":   "40004",  # utetemperatur (BT1)
-    "framledning": "40008",  # framledning (BT2)
-    "varmvatten":  "40013",  # varmvatten topp (BT7)
-    "inne":        "40033",  # rumstemperatur (BT50), om rumsgivare finns
+    "ute_varme":   "4",      # utetemperatur (BT1)
+    "framledning": "8",      # framledning (BT2)
+    "varmvatten":  "11",     # varmvatten topp (BT7)
+    "inne":        "25123",  # medeltemperatur inomhus
+    "vp_effekt":   "25165",  # värmepumpens effekt just nu (kW)
 }
 
 
