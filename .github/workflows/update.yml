@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -33,13 +33,15 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Hämta data från Nibe och Solis
+      - run: pip install icalendar recurring-ical-events
+
+      - name: Hämta data från Nibe, Solis och kalendern
         env:
           MYUPLINK_CLIENT_ID: ${{ secrets.MYUPLINK_CLIENT_ID }}
           MYUPLINK_CLIENT_SECRET: ${{ secrets.MYUPLINK_CLIENT_SECRET }}
           SOLIS_KEY_ID: ${{ secrets.SOLIS_KEY_ID }}
           SOLIS_KEY_SECRET: ${{ secrets.SOLIS_KEY_SECRET }}
-          KALENDER_IDS: ${{ secrets.KALENDER_IDS }}
+          ICAL_URL: ${{ secrets.ICAL_URL }}
         run: python fetch_data.py
 
       - name: Bygg sidan
