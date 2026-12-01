@@ -9,7 +9,7 @@ Nycklar läses från miljövariabler (aldrig från koden):
 Kör lokalt:      python fetch_data.py
 Lista Nibe-data: python fetch_data.py --list
 """
-import base64, hashlib, hmac, json, os, sys, urllib.parse, urllib.request
+import base64, hashlib, hmac, json, os, sys, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from email.utils import formatdate
 
@@ -25,10 +25,19 @@ NIBE_MAP = {
 }
 
 
+UA = "hem-dashboard/1.0 (+https://github.com)"
+
+
 def http(url, data=None, headers=None, method=None, timeout=20):
-    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8"))
+    h = {"User-Agent": UA, "Accept": "application/json"}
+    h.update(headers or {})
+    req = urllib.request.Request(url, data=data, headers=h, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")[:300].replace("\n", " ")
+        raise RuntimeError(f"HTTP {e.code} från {url.split('?')[0]} – {body}") from None
 
 
 # ---------------- Nibe / myUplink ----------------
