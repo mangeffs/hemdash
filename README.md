@@ -48,7 +48,10 @@ Jobbet hämtar händelserna via kalenderns hemliga iCal-adress och sidan ritar e
 2. Kopiera **Hemlig adress i iCal-format** (slutar på `.ics`).
 3. Lägg in den som hemligheten `ICAL_URL` på GitHub. Klistra aldrig in adressen i chatten eller i koden.
    Den som har adressen kan läsa hela kalendern. Skapa en ny via *Återställ hemlig adress* om den läcker.
-4. Händelserna hamnar i `data.json` på den publika sidan. Alla som känner sidans adress kan alltså i teorin läsa dem.
+4. **Flera kalendrar:** hemligheten `ICAL_URL` kan ha flera rader, en per kalender, på formen
+   `Namn=https://...ics` (till exempel `Familj=https://...` på en rad och `Barn=https://...` på nästa).
+   Varje kalender får en egen färg, och knappar överst i agendan visar eller döljer dem. Valet sparas på plattan.
+5. Händelserna hamnar i `data.json` på den publika sidan. Alla som känner sidans adress kan alltså i teorin läsa dem.
 
 ## Nibe: vilka värden finns hos er?
 

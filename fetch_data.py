@@ -106,25 +106,41 @@ def solis():
 
 
 # ---------------- Kalender (iCal) ----------------
+def kalla_lista():
+    """ICAL_URL: en eller flera rader. Format: 'Namn=https://...ics' eller bara 'https://...ics'."""
+    out = []
+    for i, rad in enumerate(x.strip() for x in os.environ["ICAL_URL"].splitlines() if x.strip()):
+        namn, url = (rad.split("=", 1) if not rad.startswith("http") and "=" in rad else (f"Kalender {i+1}", rad))
+        out.append((namn.strip(), url.strip()))
+    return out
+
+
 def kalender():
     import icalendar, recurring_ical_events
     from zoneinfo import ZoneInfo
     tz = ZoneInfo("Europe/Stockholm")
-    req = urllib.request.Request(os.environ["ICAL_URL"], headers={"User-Agent": UA})
-    cal = icalendar.Calendar.from_ical(urllib.request.urlopen(req, timeout=30).read())
     start = datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0)
-    out = []
-    for e in recurring_ical_events.of(cal).between(start, start + timedelta(days=8)):
-        s = e["DTSTART"].dt
-        en = e["DTEND"].dt if e.get("DTEND") else s
-        heldag = not isinstance(s, datetime)
-        if not heldag:
-            s = s.astimezone(tz) if s.tzinfo else s.replace(tzinfo=tz)
-            en = en.astimezone(tz) if en.tzinfo else en.replace(tzinfo=tz)
-        out.append({"start": s.isoformat(), "slut": en.isoformat(), "heldag": heldag,
-                    "titel": str(e.get("SUMMARY", "(utan titel)"))})
+    out, namn_ok = [], []
+    for namn, url in kalla_lista():
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            cal = icalendar.Calendar.from_ical(urllib.request.urlopen(req, timeout=30).read())
+            for e in recurring_ical_events.of(cal).between(start, start + timedelta(days=8)):
+                s = e["DTSTART"].dt
+                en = e["DTEND"].dt if e.get("DTEND") else s
+                heldag = not isinstance(s, datetime)
+                if not heldag:
+                    s = s.astimezone(tz) if s.tzinfo else s.replace(tzinfo=tz)
+                    en = en.astimezone(tz) if en.tzinfo else en.replace(tzinfo=tz)
+                out.append({"start": s.isoformat(), "slut": en.isoformat(), "heldag": heldag,
+                            "titel": str(e.get("SUMMARY", "(utan titel)")), "kalla": namn})
+            namn_ok.append(namn)
+        except Exception as ex:  # skriv aldrig ut adressen
+            print(f"  Kalender '{namn}': misslyckades ({type(ex).__name__})")
+    if not namn_ok:
+        raise RuntimeError("ingen kalender kunde hämtas")
     out.sort(key=lambda x: (x["start"], x["titel"]))
-    return {"kalender_handelser": out[:40]}
+    return {"kalender_handelser": out[:80], "kalendrar": namn_ok}
 
 
 # ---------------- Huvudprogram ----------------

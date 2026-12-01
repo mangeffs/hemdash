@@ -20,6 +20,11 @@
   .ev .t { color:var(--dim); min-width:96px; font-variant-numeric:tabular-nums; }
   .ev.pagar .t { color:var(--good); }
   .calmsg { color:var(--dim); font-size:16px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 4px; }
+  .chip { border:1px solid #3a4756; background:transparent; color:var(--text); border-radius:20px; padding:6px 14px; font-size:15px; cursor:pointer; display:flex; align-items:center; gap:8px; }
+  .chip.av { opacity:.4; }
+  .pr { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; }
+  .ev .pr { margin-top:9px; }
   #weather .now { display:flex; align-items:center; gap:16px; }
   #weather .big { font-size:56px; font-weight:300; }
   #weather .ico { font-size:56px; }
@@ -91,34 +96,47 @@ function tick(){
 function isoWeek(d){ d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=d.getUTCDay()||7; d.setUTCDate(d.getUTCDate()+4-day); const y=new Date(Date.UTC(d.getUTCFullYear(),0,1)); return Math.ceil(((d-y)/864e5+1)/7); }
 
 /* ---- Kalender (data från iCal via data.json) ---- */
+const FARGER = ["#4cc9f0","#f9a8d4","#fbbf24","#a78bfa","#4ade80","#fb923c"];
+let KD = null, AV = {};
+try{ AV = JSON.parse(localStorage.getItem("kal_av")||"{}"); }catch(e){}
 async function kalender(){
-  const c = $("cal");
-  let d = {};
-  try{ d = await (await fetch("data.json?"+Date.now())).json(); }catch(e){}
+  try{ KD = await (await fetch("data.json?"+Date.now())).json(); }catch(e){ KD = KD || {}; }
+  ritaKalender();
+}
+function vaxla(namn){
+  AV[namn] = !AV[namn];
+  try{ localStorage.setItem("kal_av", JSON.stringify(AV)); }catch(e){}
+  ritaKalender();
+}
+function ritaKalender(){
+  const c = $("cal"), d = KD || {};
   if(!d.kalender_ok){ c.innerHTML = '<h2>Kalender</h2><div class="calmsg">Ingen kalenderdata än. Lägg in hemligheten ICAL_URL.</div>'; return; }
+  const kal = d.kalendrar || [], farg = n => FARGER[Math.max(0,kal.indexOf(n)) % FARGER.length];
   const nu = new Date(), idag0 = new Date(nu.getFullYear(),nu.getMonth(),nu.getDate()), p2 = x=>String(x).padStart(2,"0");
   const dt = (s,heldag)=> new Date(heldag ? s.slice(0,10)+"T00:00:00" : s);
   const hhmm = t=> p2(t.getHours())+":"+p2(t.getMinutes());
   const grupper = {};
   (d.kalender_handelser||[]).forEach(e=>{
+    if(AV[e.kalla]) return;                                      // dold kalender
     const s = dt(e.start,e.heldag), en = dt(e.slut,e.heldag);
-    if(en <= nu && !(e.heldag && en > idag0)) return;            // redan slut
-    if(en <= nu) return;
+    if(en <= nu) return;                                         // redan slut
     const dag = s < idag0 ? idag0 : new Date(s.getFullYear(),s.getMonth(),s.getDate());
     const k = dag.getTime();
     (grupper[k] = grupper[k] || {dag:dag, ev:[]}).ev.push({s:s,en:en,e:e});
   });
   const keys = Object.keys(grupper).sort((a,b)=>a-b);
-  if(!keys.length){ c.innerHTML = '<h2>Kalender</h2><div class="calmsg">Inget inbokat de närmaste dagarna.</div>'; return; }
-  c.innerHTML = '<h2>Kalender</h2>' + keys.map(k=>{
+  const chips = kal.length>1 ? '<div class="chips">'+kal.map((n,i)=>'<button class="chip'+(AV[n]?' av':'')+'" data-k="'+i+'"><span class="pr" style="background:'+farg(n)+'"></span>'+esc(n)+'</button>').join("")+'</div>' : '';
+  const lista = !keys.length ? '<div class="calmsg">Inget inbokat de närmaste dagarna.</div>' : keys.map(k=>{
     const g = grupper[k], diff = Math.round((g.dag-idag0)/864e5);
     const rubrik = diff==0?"Idag":diff==1?"Imorgon":g.dag.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"short"});
     return '<div class="dag">'+rubrik+'</div>' + g.ev.map(x=>{
       const t = x.e.heldag ? "Heldag" : hhmm(x.s)+"–"+hhmm(x.en);
       const pagar = !x.e.heldag && x.s <= nu && nu < x.en;
-      return '<div class="ev'+(pagar?' pagar':'')+'"><div class="t">'+t+'</div><div>'+esc(x.e.titel)+'</div></div>';
+      return '<div class="ev'+(pagar?' pagar':'')+'">'+(kal.length>1?'<span class="pr" style="background:'+farg(x.e.kalla)+'"></span>':'')+'<div class="t">'+t+'</div><div>'+esc(x.e.titel)+'</div></div>';
     }).join("");
   }).join("");
+  c.innerHTML = '<h2>Kalender</h2>'+chips+lista;
+  c.querySelectorAll(".chip").forEach(b=>b.onclick=()=>vaxla(kal[b.getAttribute("data-k")]));
 }
 function esc(s){ return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
 
