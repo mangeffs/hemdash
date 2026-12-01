@@ -1,0 +1,55 @@
+name: Uppdatera dashboard
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # var 10:e minut (GitHub kan fördröja något)
+  workflow_dispatch:          # gör att ni kan starta manuellt
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Hämta förra data.json (så gamla värden behålls om ett API strular)
+        run: |
+          curl -sf "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data.json" -o data.json || echo '{}' > data.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Hämta data från Nibe och Solis
+        env:
+          MYUPLINK_CLIENT_ID: ${{ secrets.MYUPLINK_CLIENT_ID }}
+          MYUPLINK_CLIENT_SECRET: ${{ secrets.MYUPLINK_CLIENT_SECRET }}
+          SOLIS_KEY_ID: ${{ secrets.SOLIS_KEY_ID }}
+          SOLIS_KEY_SECRET: ${{ secrets.SOLIS_KEY_SECRET }}
+          KALENDER_IDS: ${{ secrets.KALENDER_IDS }}
+        run: python fetch_data.py
+
+      - name: Bygg sidan
+        run: |
+          mkdir _site
+          cp index.html data.json _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
