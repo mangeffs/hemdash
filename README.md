@@ -27,7 +27,8 @@ Surfplattan öppnar bara en vanlig webbadress.
    | `MYUPLINK_CLIENT_SECRET` | Client Secret därifrån |
    | `SOLIS_KEY_ID` | KeyID från soliscloud.com (när Solis svarat) |
    | `SOLIS_KEY_SECRET` | KeySecret därifrån |
-   | `ICAL_URL` | Kalenderns *Hemliga adress i iCal-format* (se Kalendern nedan) |
+   | `TIBBER_TOKEN` | Personlig token från developer.tibber.com (Developer settings > Create Token) |
+| `ICAL_URL` | Kalenderns *Hemliga adress i iCal-format* (se Kalendern nedan) |
 
    Saknas Solis-nycklarna hoppar programmet över Solis. Resten fungerar ändå.
 6. **Starta första körningen**: fliken *Actions* > *Uppdatera dashboard* > *Run workflow*.
@@ -52,6 +53,16 @@ Jobbet hämtar händelserna via kalenderns hemliga iCal-adress och sidan ritar e
    `Namn=https://...ics` (till exempel `Familj=https://...` på en rad och `Barn=https://...` på nästa).
    Varje kalender får en egen färg, och knappar överst i agendan visar eller döljer dem. Valet sparas på plattan.
 5. Händelserna hamnar i `data.json` på den publika sidan. Alla som känner sidans adress kan alltså i teorin läsa dem.
+
+## Tibber (förbrukning, pris och live från Pulse)
+
+- Jobbet använder `TIBBER_TOKEN` för pris nu (inkl. skatt), förbrukning och kostnad idag. Det uppdateras var 10:e minut.
+- **Live-effekten från Pulse** hämtas direkt av surfplattan, inte av jobbet. Ange nyckeln en enda gång på enheten
+  genom att öppna sidan med `#tibber=DIN_TOKEN` sist i adressen, till exempel
+  `https://mangeffs.github.io/hemdash/#tibber=...`. Sidan sparar nyckeln i webbläsaren och tar bort den ur adressfältet.
+  Nyckeln hamnar aldrig i repot eller på webben. Ange den separat på varje enhet där ni vill ha live.
+- Överst i rutan "Hemmet" syns anslutningens status ("Tibber live: live" när det fungerar, annars felet).
+- Nyckeln ger läsrätt till ert Tibber-konto. Skapa en ny på developer.tibber.com om plattan försvinner.
 
 ## Nibe: vilka värden finns hos er?
 

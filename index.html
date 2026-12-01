@@ -37,13 +37,14 @@
   #bars { display:flex; align-items:flex-end; gap:2px; height:70px; margin-top:8px; }
   #bars div { flex:1; border-radius:2px 2px 0 0; min-height:2px; }
   #bars div.cur { outline:2px solid #fff; }
-  .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .tiles { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; }
+  #hstatus { text-transform:none; letter-spacing:0; font-weight:400; }
   .tile { background:#222d3a; border-radius:12px; padding:10px 12px; }
   .tile .l { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
   .tile .v { font-size:28px; font-weight:300; margin-top:4px; }
   .tile .v small { font-size:14px; color:var(--dim); }
   .tile.na .v { color:#4a5868; }
-  @media (max-width:800px){ .grid{grid-template-columns:1fr;grid-template-rows:auto;overflow:auto} #head{grid-column:1} #cal{grid-row:auto;height:420px} body,html{overflow:auto} }
+  @media (max-width:800px){ .tiles{grid-template-columns:repeat(3,1fr)}  .grid{grid-template-columns:1fr;grid-template-rows:auto;overflow:auto} #head{grid-column:1} #cal{grid-row:auto;height:420px} body,html{overflow:auto} }
 </style>
 </head>
 <body>
@@ -68,7 +69,7 @@
   </div>
 
   <div class="card" style="grid-column:1/3">
-    <h2 id="htitle">Hemmet</h2>
+    <h2><span id="htitle">Hemmet</span> <span id="hstatus"></span></h2>
     <div class="tiles" id="tiles"></div>
   </div>
 </div>
@@ -179,21 +180,72 @@ async function elpris(){
   }catch(e){ $("psub").textContent="Elpris ej tillgängligt"; }
 }
 
-/* ---- Hemdata från data.json ---- */
+/* ---- Hemdata: data.json (jobbet) + live från Tibber Pulse (direkt mot plattan) ---- */
 const TILES = [
-  ["sol_nu","Solproduktion nu","kW"],["sol_idag","Sol idag","kWh"],
-  ["forbrukning","Förbrukning nu","kW"],["inne","Inomhus","°C"],
-  ["ute_varme","Ute","°C"],["framledning","Framledning","°C"],
-  ["varmvatten","Varmvatten","°C"],["vp_effekt","Värmepump effekt","kW"]
+  ["sol_nu","Solproduktion nu","kW"],["sol_idag","Sol idag","kWh"],["forbrukning","Förbrukning nu","kW"],
+  ["forb_idag","Förbrukning idag","kWh"],["kost_idag","Kostnad idag","kr"],["pris_nu","Elpris nu, inkl. skatt","öre"],
+  ["inne","Inomhus","°C"],["ute_varme","Ute","°C"],["framledning","Framledning","°C"],
+  ["varmvatten","Varmvatten","°C"],["franluft","Frånluft","°C"],["vp_effekt","Värmepump effekt","kW"]
 ];
-async function hem(){
-  let d={};
-  try{ d = await (await fetch("data.json?"+Date.now())).json(); }catch(e){}
+let DATA = {}, LIVE = {}, LIVE_STATUS = "";
+const fmtN = v => typeof v==="number" ? v.toLocaleString("sv-SE",{maximumFractionDigits:2}) : v;
+function renderTiles(){
+  if(LIVE.t && Date.now()-LIVE.t > 90000){ delete LIVE.forbrukning; }       // gammalt värde, visa inte
+  const d = DATA;
   if(d.uppdaterad){ const m=Math.round((Date.now()-new Date(d.uppdaterad))/60000); $("htitle").textContent = "Hemmet · uppdaterad " + (m<1?"nyss":m<60?m+" min sedan":Math.round(m/60)+" tim sedan"); }
+  $("hstatus").textContent = LIVE_STATUS ? "· Tibber live: " + LIVE_STATUS : "";
   $("tiles").innerHTML = TILES.map(([k,l,u])=>{
-    const v=d[k], ok=v!==undefined&&v!==null;
-    return `<div class="tile ${ok?"":"na"}"><div class="l">${l}</div><div class="v">${ok?v:"–"} <small>${ok?u:""}</small></div></div>`;
+    const v = (LIVE[k]!==undefined && LIVE[k]!==null) ? LIVE[k] : d[k], ok = v!==undefined && v!==null;
+    return `<div class="tile ${ok?"":"na"}"><div class="l">${l}</div><div class="v">${ok?fmtN(v):"–"} <small>${ok?u:""}</small></div></div>`;
   }).join("");
+}
+async function hem(){
+  try{ DATA = await (await fetch("data.json?"+Date.now())).json(); }catch(e){}
+  renderTiles();
+  if(!liveStartad){ liveStartad = true; startaLive(); }
+}
+
+/* Tibber Pulse: nyckeln skrivs aldrig i koden. Ange den en gång på plattan via adressen
+   https://.../hemdash/#tibber=DIN_TOKEN . Den sparas i webbläsaren och tas bort ur adressfältet. */
+let liveStartad = false;
+function setLive(t){ LIVE_STATUS = t; renderTiles(); }
+function startaLive(){
+  let token = null;
+  try{
+    const m = /[#&]tibber=([^&]+)/.exec(location.hash);
+    if(m){ localStorage.setItem("tibber_token", decodeURIComponent(m[1])); history.replaceState(null,"",location.pathname+location.search); }
+    token = localStorage.getItem("tibber_token");
+  }catch(e){}
+  if(!token){ return; }                               // ingen nyckel på den här enheten: inget live
+  let fordr = 5000;
+  const SUB = "subscription($h:ID!){liveMeasurement(homeId:$h){timestamp power accumulatedConsumption accumulatedCost currency}}";
+  function anslut(){
+    if(!DATA.tibber_ws || !DATA.tibber_hem){ setLive("väntar på data från jobbet (Tibber)"); setTimeout(anslut, 30000); return; }
+    let ws, ack = false;
+    try{ ws = new WebSocket(DATA.tibber_ws, "graphql-transport-ws"); }catch(e){ setLive("fel: "+e.message); setTimeout(anslut, fordr); return; }
+    setLive("ansluter…");
+    ws.onopen = ()=> ws.send(JSON.stringify({type:"connection_init", payload:{token:token}}));
+    ws.onmessage = ev=>{
+      let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+      if(m.type==="connection_ack"){ ack = true; fordr = 5000; setLive("ansluten, väntar på värde"); ws.send(JSON.stringify({id:"1", type:"subscribe", payload:{query:SUB, variables:{h:DATA.tibber_hem}}})); }
+      else if(m.type==="ping"){ ws.send(JSON.stringify({type:"pong"})); }
+      else if(m.type==="next"){
+        const p = m.payload || {}, l = p.data && p.data.liveMeasurement;
+        if(l){
+          LIVE.forbrukning = Math.round(l.power)/1000;
+          if(typeof l.accumulatedConsumption==="number") LIVE.forb_idag = Math.round(l.accumulatedConsumption*100)/100;
+          if(typeof l.accumulatedCost==="number") LIVE.kost_idag = Math.round(l.accumulatedCost*10)/10;
+          LIVE.t = Date.now(); setLive("live");
+        } else if(p.errors){ setLive("fel: "+(p.errors[0].message||"okänt")); }
+      }
+      else if(m.type==="error"){ setLive("fel: "+JSON.stringify(m.payload).slice(0,100)); }
+    };
+    ws.onclose = ev=>{
+      setLive((ack?"tappade anslutningen":"kunde inte ansluta")+" (kod "+ev.code+(ev.reason?", "+ev.reason:"")+"), försöker igen");
+      setTimeout(anslut, fordr); fordr = Math.min(fordr*2, 60000);
+    };
+  }
+  anslut();
 }
 
 /* ---- Håll skärmen vaken ---- */
@@ -205,6 +257,7 @@ setInterval(tick,1000);
 setInterval(vader,15*60e3);
 setInterval(elpris,10*60e3);
 setInterval(hem,60e3);
+setInterval(renderTiles,15e3);
 setInterval(kalender,60e3);
 setTimeout(()=>location.reload(), 6*3600e3); // omstart var 6:e timme
 </script>

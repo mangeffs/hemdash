@@ -4,6 +4,7 @@
 Nycklar läses från miljövariabler (aldrig från koden):
   MYUPLINK_CLIENT_ID, MYUPLINK_CLIENT_SECRET
   SOLIS_KEY_ID, SOLIS_KEY_SECRET
+  TIBBER_TOKEN   (personlig token från developer.tibber.com)
   ICAL_URL       (Google Kalenders "hemliga adress i iCal-format")
 
 Kör lokalt:      python fetch_data.py
@@ -23,6 +24,7 @@ NIBE_MAP = {
     "varmvatten":  "11",     # varmvatten topp (BT7)
     "inne":        "25123",  # medeltemperatur inomhus
     "vp_effekt":   "25165",  # värmepumpens effekt just nu (kW)
+    "franluft":    "22",     # frånluft (BT20)
 }
 
 
@@ -105,6 +107,32 @@ def solis():
     return out
 
 
+# ---------------- Tibber ----------------
+def tibber():
+    url = os.environ.get("TIBBER_URL", "https://api.tibber.com/v1-beta/gql")
+    q = ("{ viewer { websocketSubscriptionUrl homes { id features { realTimeConsumptionEnabled } "
+         "currentSubscription { priceInfo { current { total energy tax level startsAt } } } "
+         "consumption(resolution: HOURLY, last: 48) { nodes { from to consumption cost } } } } }")
+    j = http(url, data=json.dumps({"query": q}).encode(), headers={
+        "Authorization": "Bearer " + os.environ["TIBBER_TOKEN"], "Content-Type": "application/json"})
+    if j.get("errors"):
+        raise RuntimeError(str(j["errors"][0].get("message")))
+    v = j["data"]["viewer"]
+    homes = v["homes"]
+    h = next((x for x in homes if (x.get("features") or {}).get("realTimeConsumptionEnabled")), homes[0])
+    out = {"tibber_hem": h["id"], "tibber_ws": v.get("websocketSubscriptionUrl"),
+           "tibber_realtid": bool((h.get("features") or {}).get("realTimeConsumptionEnabled"))}
+    cur = (((h.get("currentSubscription") or {}).get("priceInfo") or {}).get("current")) or {}
+    if cur.get("total") is not None:
+        out["pris_nu"] = round(cur["total"] * 100, 1)  # öre/kWh inkl. skatt och moms
+    from zoneinfo import ZoneInfo
+    idag = datetime.now(ZoneInfo("Europe/Stockholm")).date().isoformat()
+    nodes = [n for n in (((h.get("consumption") or {}).get("nodes")) or []) if str(n.get("from", ""))[:10] == idag]
+    out["forb_idag"] = round(sum(n.get("consumption") or 0 for n in nodes), 2)
+    out["kost_idag"] = round(sum(n.get("cost") or 0 for n in nodes), 1)
+    return out
+
+
 # ---------------- Kalender (iCal) ----------------
 def kalla_lista():
     """ICAL_URL: en eller flera rader. Format: 'Namn=https://...ics' eller bara 'https://...ics'."""
@@ -158,6 +186,7 @@ def main():
     for name, needs, fn in (
         ("Nibe", ("MYUPLINK_CLIENT_ID", "MYUPLINK_CLIENT_SECRET"), nibe),
         ("Solis", ("SOLIS_KEY_ID", "SOLIS_KEY_SECRET"), solis),
+        ("Tibber", ("TIBBER_TOKEN",), tibber),
         ("Kalender", ("ICAL_URL",), kalender),
     ):
         if not all(os.environ.get(k) for k in needs):
