@@ -41,6 +41,7 @@ jobs:
           MYUPLINK_CLIENT_SECRET: ${{ secrets.MYUPLINK_CLIENT_SECRET }}
           SOLIS_KEY_ID: ${{ secrets.SOLIS_KEY_ID }}
           SOLIS_KEY_SECRET: ${{ secrets.SOLIS_KEY_SECRET }}
+          TIBBER_TOKEN: ${{ secrets.TIBBER_TOKEN }}
           ICAL_URL: ${{ secrets.ICAL_URL }}
         run: python fetch_data.py
 
