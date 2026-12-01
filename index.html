@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Hem</title>
+<style>
+  :root { --bg:#0f1419; --card:#1a222c; --text:#e8eef5; --dim:#8a98a8; --accent:#4cc9f0; --good:#4ade80; --mid:#fbbf24; --bad:#f87171; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; background:var(--bg); color:var(--text); font-family:system-ui,Roboto,sans-serif; overflow:hidden; }
+  .grid { display:grid; height:100%; padding:12px; gap:12px; grid-template-columns:1.1fr 1fr; grid-template-rows:auto 1fr 1fr; }
+  .card { background:var(--card); border-radius:16px; padding:16px 20px; overflow:hidden; min-height:0; }
+  h2 { font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-bottom:8px; }
+  #head { grid-column:1/3; display:flex; justify-content:space-between; align-items:baseline; }
+  #clock { font-size:64px; font-weight:300; }
+  #date { font-size:24px; color:var(--dim); text-transform:capitalize; }
+  #cal { grid-row:2/4; padding:0; background:#fff; }
+  #cal iframe { width:100%; height:100%; border:0; }
+  .calmsg { color:#333; padding:24px; font-size:16px; }
+  #weather .now { display:flex; align-items:center; gap:16px; }
+  #weather .big { font-size:56px; font-weight:300; }
+  #weather .ico { font-size:56px; }
+  #weather .sub { color:var(--dim); font-size:16px; }
+  .days { display:flex; justify-content:space-between; margin-top:10px; text-align:center; font-size:15px; }
+  .days div { flex:1; } .days .i { font-size:26px; } .days .d { color:var(--dim); }
+  .price .row { display:flex; align-items:baseline; gap:12px; }
+  .price .big { font-size:44px; font-weight:300; }
+  .price .sub { color:var(--dim); font-size:15px; }
+  #bars { display:flex; align-items:flex-end; gap:2px; height:70px; margin-top:8px; }
+  #bars div { flex:1; border-radius:2px 2px 0 0; min-height:2px; }
+  #bars div.cur { outline:2px solid #fff; }
+  .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .tile { background:#222d3a; border-radius:12px; padding:10px 12px; }
+  .tile .l { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+  .tile .v { font-size:28px; font-weight:300; margin-top:4px; }
+  .tile .v small { font-size:14px; color:var(--dim); }
+  .tile.na .v { color:#4a5868; }
+  @media (max-width:800px){ .grid{grid-template-columns:1fr;grid-template-rows:auto;overflow:auto} #head{grid-column:1} #cal{grid-row:auto;height:420px} body,html{overflow:auto} }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div id="head" class="card">
+    <div id="clock">--:--</div>
+    <div id="date"></div>
+  </div>
+
+  <div id="cal" class="card"></div>
+
+  <div id="weather" class="card">
+    <h2 id="wtitle">Väder</h2>
+    <div class="now"><div class="ico" id="wico"></div><div class="big" id="wtemp"></div><div class="sub" id="wsub"></div></div>
+    <div class="days" id="wdays"></div>
+  </div>
+
+  <div class="card price">
+    <h2>Elpris SE3 · idag</h2>
+    <div class="row"><div class="big" id="pnow">–</div><div class="sub" id="psub"></div></div>
+    <div id="bars"></div>
+  </div>
+
+  <div class="card" style="grid-column:1/3">
+    <h2 id="htitle">Hemmet</h2>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</div>
+
+<script>
+/* ================= INSTÄLLNINGAR ================= */
+const CONFIG = {
+  plats: "Stockholm", lat: 59.33, lon: 18.07,        // ändra till er ort
+  elomrade: "SE3",
+  // Google Kalender: klistra in kalender-ID:n (Inställningar för kalendern > "Kalender-ID").
+  // Kalendern måste vara delad/publik, eller så är surfplattan inloggad på Google i webbläsaren.
+  kalenderIds: [],   // t.ex. ["familj@gmail.com", "xxxx@group.calendar.google.com"]
+  // Hemdata läses från data.json bredvid denna fil (se README)
+};
+/* ================================================== */
+
+const $ = id => document.getElementById(id);
+const DAGAR = ["sön","mån","tis","ons","tors","fre","lör"];
+
+function tick(){
+  const n = new Date();
+  $("clock").textContent = n.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"});
+  $("date").textContent = n.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"}) + " · v" + isoWeek(n);
+}
+function isoWeek(d){ d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=d.getUTCDay()||7; d.setUTCDate(d.getUTCDate()+4-day); const y=new Date(Date.UTC(d.getUTCFullYear(),0,1)); return Math.ceil(((d-y)/864e5+1)/7); }
+
+/* ---- Kalender ---- */
+async function kalender(){
+  const c = $("cal");
+  let ids = CONFIG.kalenderIds;
+  if(!ids.length){ try{ ids = (await (await fetch("data.json?"+Date.now())).json()).kalender || []; }catch(e){} }
+  if(!ids.length){
+    c.innerHTML = '<div class="calmsg"><b>Kalender ej inställd.</b><br>Öppna index.html och fyll i <code>kalenderIds</code> under INSTÄLLNINGAR.</div>';
+    return;
+  }
+  const src = ids.map(i=>"src="+encodeURIComponent(i)).join("&");
+  c.innerHTML = `<iframe src="https://calendar.google.com/calendar/embed?mode=AGENDA&showTitle=0&showNav=0&showPrint=0&showTabs=0&showCalendars=0&showTz=0&hl=sv&wkst=2&ctz=Europe%2FStockholm&${src}"></iframe>`;
+}
+
+/* ---- Väder (Open-Meteo, ingen nyckel) ---- */
+const WMO = c => c==0?["☀️","Klart"]:c<=2?["🌤️","Mest klart"]:c==3?["☁️","Mulet"]:c<=48?["🌫️","Dimma"]:c<=57?["🌦️","Duggregn"]:c<=67?["🌧️","Regn"]:c<=77?["🌨️","Snö"]:c<=82?["🌦️","Skurar"]:c<=86?["🌨️","Snöbyar"]:["⛈️","Åska"];
+async function vader(){
+  try{
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=6`;
+    const j = await (await fetch(u)).json();
+    const [ico,txt] = WMO(j.current.weather_code);
+    $("wtitle").textContent = "Väder · " + CONFIG.plats;
+    $("wico").textContent = ico;
+    $("wtemp").textContent = Math.round(j.current.temperature_2m)+"°";
+    $("wsub").innerHTML = `${txt}<br>Känns som ${Math.round(j.current.apparent_temperature)}° · ${Math.round(j.current.wind_speed_10m)} m/s`;
+    $("wdays").innerHTML = j.daily.time.slice(1).map((t,i)=>{
+      const k=i+1, d=new Date(t);
+      return `<div><div class="d">${DAGAR[d.getDay()]}</div><div class="i">${WMO(j.daily.weather_code[k])[0]}</div><div>${Math.round(j.daily.temperature_2m_max[k])}° <span class="d">${Math.round(j.daily.temperature_2m_min[k])}°</span></div></div>`;
+    }).join("");
+  }catch(e){ $("wsub").textContent="Kunde inte hämta väder"; }
+}
+
+/* ---- Elpris (elprisetjustnu.se, ingen nyckel) ---- */
+async function elpris(){
+  try{
+    const n=new Date(), p=x=>String(x).padStart(2,"0");
+    const u=`https://www.elprisetjustnu.se/api/v1/prices/${n.getFullYear()}/${p(n.getMonth()+1)}-${p(n.getDate())}_${CONFIG.elomrade}.json`;
+    const rows = await (await fetch(u)).json();
+    // medel per timme (stöd för både 60- och 15-minutersintervall), öre/kWh
+    const h = Array.from({length:24},()=>[]);
+    rows.forEach(r=>h[new Date(r.time_start).getHours()].push(r.SEK_per_kWh*100));
+    const avg = h.map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null);
+    const vals = avg.filter(v=>v!==null);
+    const min=Math.min(...vals), max=Math.max(...vals), nu=n.getHours();
+    const col = v => v<=min+(max-min)*0.33?"var(--good)":v<=min+(max-min)*0.66?"var(--mid)":"var(--bad)";
+    const top = Math.max(max,1);
+    $("bars").innerHTML = avg.map((v,i)=>v===null?"<div></div>":`<div class="${i==nu?"cur":""}" style="height:${Math.max(3,Math.max(v,0)/top*100)}%;background:${col(v)}" title="${i}:00 ${v.toFixed(0)} öre"></div>`).join("");
+    $("pnow").innerHTML = `${avg[nu].toFixed(0)} <small style="font-size:18px;color:var(--dim)">öre/kWh</small>`;
+    const bil = avg.indexOf(min);
+    $("psub").innerHTML = `Lägst ${min.toFixed(0)} kl ${p(bil)} · Högst ${max.toFixed(0)}<br>Exkl. moms, skatt och nätavgift`;
+  }catch(e){ $("psub").textContent="Elpris ej tillgängligt"; }
+}
+
+/* ---- Hemdata från data.json ---- */
+const TILES = [
+  ["sol_nu","Solproduktion nu","kW"],["sol_idag","Sol idag","kWh"],
+  ["forbrukning","Förbrukning nu","kW"],["inne","Inomhus","°C"],
+  ["ute_varme","Värmepump ute","°C"],["framledning","Framledning","°C"],
+  ["varmvatten","Varmvatten","°C"],["natt","Köp/sälj nät","kW"]
+];
+async function hem(){
+  let d={};
+  try{ d = await (await fetch("data.json?"+Date.now())).json(); }catch(e){}
+  if(d.uppdaterad){ const m=Math.round((Date.now()-new Date(d.uppdaterad))/60000); $("htitle").textContent = "Hemmet · uppdaterad " + (m<1?"nyss":m<60?m+" min sedan":Math.round(m/60)+" tim sedan"); }
+  $("tiles").innerHTML = TILES.map(([k,l,u])=>{
+    const v=d[k], ok=v!==undefined&&v!==null;
+    return `<div class="tile ${ok?"":"na"}"><div class="l">${l}</div><div class="v">${ok?v:"–"} <small>${ok?u:""}</small></div></div>`;
+  }).join("");
+}
+
+/* ---- Håll skärmen vaken ---- */
+async function vaken(){ try{ if("wakeLock" in navigator) await navigator.wakeLock.request("screen"); }catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) vaken(); });
+
+tick(); kalender(); vader(); elpris(); hem(); vaken();
+setInterval(tick,1000);
+setInterval(vader,15*60e3);
+setInterval(elpris,10*60e3);
+setInterval(hem,60e3);
+setInterval(kalender,60*60e3);
+setTimeout(()=>location.reload(), 6*3600e3); // omstart var 6:e timme
+</script>
+</body>
+</html>

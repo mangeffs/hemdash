@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Hämtar data från Nibe (myUplink) och Solis (SolisCloud) och skriver data.json.
+
+Nycklar läses från miljövariabler (aldrig från koden):
+  MYUPLINK_CLIENT_ID, MYUPLINK_CLIENT_SECRET
+  SOLIS_KEY_ID, SOLIS_KEY_SECRET
+  KALENDER_IDS   (kommaseparerat, valfritt)
+
+Kör lokalt:      python fetch_data.py
+Lista Nibe-data: python fetch_data.py --list
+"""
+import base64, hashlib, hmac, json, os, sys, urllib.parse, urllib.request
+from datetime import datetime, timezone
+from email.utils import formatdate
+
+OUT = os.environ.get("DATA_FILE", "data.json")
+
+# Nibe-parametrar (myUplink parameterId -> ruta i dashboarden).
+# S-serien brukar använda dessa, men kör `--list` och justera om något saknas.
+NIBE_MAP = {
+    "ute_varme":   "40004",  # utetemperatur (BT1)
+    "framledning": "40008",  # framledning (BT2)
+    "varmvatten":  "40013",  # varmvatten topp (BT7)
+    "inne":        "40033",  # rumstemperatur (BT50), om rumsgivare finns
+}
+
+
+def http(url, data=None, headers=None, method=None, timeout=20):
+    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+# ---------------- Nibe / myUplink ----------------
+def nibe_points():
+    cid, sec = os.environ["MYUPLINK_CLIENT_ID"], os.environ["MYUPLINK_CLIENT_SECRET"]
+    basic = base64.b64encode(f"{cid}:{sec}".encode()).decode()
+    tok = http(
+        "https://api.myuplink.com/oauth/token",
+        data=urllib.parse.urlencode({"grant_type": "client_credentials", "scope": "READSYSTEM"}).encode(),
+        headers={"Authorization": f"Basic {basic}", "Content-Type": "application/x-www-form-urlencoded"},
+    )["access_token"]
+    h = {"Authorization": f"Bearer {tok}", "Accept": "application/json"}
+    systems = http("https://api.myuplink.com/v2/systems/me", headers=h)["systems"]
+    dev = systems[0]["devices"][0]["id"]
+    return http(f"https://api.myuplink.com/v2/devices/{dev}/points", headers=h)
+
+
+def nibe():
+    pts = {str(p["parameterId"]): p for p in nibe_points()}
+    out = {}
+    for key, pid in NIBE_MAP.items():
+        v = pts.get(pid, {}).get("value")
+        if isinstance(v, (int, float)):
+            out[key] = round(v, 1)
+    return out
+
+
+# ---------------- Solis / SolisCloud ----------------
+SOLIS_HOST = "https://www.soliscloud.com:13333"
+
+
+def solis_sign(secret, verb, md5, ctype, date, path):
+    msg = f"{verb}\n{md5}\n{ctype}\n{date}\n{path}"
+    return base64.b64encode(hmac.new(secret.encode(), msg.encode(), hashlib.sha1).digest()).decode()
+
+
+def solis_post(path, body):
+    key, sec = os.environ["SOLIS_KEY_ID"], os.environ["SOLIS_KEY_SECRET"]
+    raw = json.dumps(body, separators=(",", ":"))
+    md5 = base64.b64encode(hashlib.md5(raw.encode()).digest()).decode()
+    ctype = "application/json"
+    date = formatdate(usegmt=True)
+    sig = solis_sign(sec, "POST", md5, ctype, date, path)
+    return http(
+        SOLIS_HOST + path, data=raw.encode(), method="POST",
+        headers={"Content-Type": ctype, "Content-MD5": md5, "Date": date, "Authorization": f"API {key}:{sig}"},
+    )
+
+
+def solis():
+    j = solis_post("/v1/api/userStationList", {"pageNo": 1, "pageSize": 10})
+    st = j["data"]["page"]["records"][0]
+    out = {}
+    if st.get("power") is not None:
+        out["sol_nu"] = round(float(st["power"]), 2)   # kW
+    if st.get("dayEnergy") is not None:
+        out["sol_idag"] = round(float(st["dayEnergy"]), 1)  # kWh
+    return out
+
+
+# ---------------- Huvudprogram ----------------
+def main():
+    if "--list" in sys.argv:
+        for p in nibe_points():
+            print(p["parameterId"], p.get("parameterName"), p.get("value"), p.get("parameterUnit", ""))
+        return
+
+    try:
+        data = json.load(open(OUT, encoding="utf-8"))
+    except Exception:
+        data = {}
+
+    for name, needs, fn in (
+        ("Nibe", ("MYUPLINK_CLIENT_ID", "MYUPLINK_CLIENT_SECRET"), nibe),
+        ("Solis", ("SOLIS_KEY_ID", "SOLIS_KEY_SECRET"), solis),
+    ):
+        if not all(os.environ.get(k) for k in needs):
+            print(f"{name}: nycklar saknas, hoppar över")
+            continue
+        try:
+            data.update(fn())
+            data[f"{name.lower()}_ok"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            print(f"{name}: OK")
+        except Exception as e:  # behåll senast kända värden
+            print(f"{name}: misslyckades ({type(e).__name__}: {e}) – behåller gamla värden")
+
+    ids = [x.strip() for x in os.environ.get("KALENDER_IDS", "").split(",") if x.strip()]
+    if ids:
+        data["kalender"] = ids
+    data["uppdaterad"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    json.dump(data, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+
+if __name__ == "__main__":
+    main()
