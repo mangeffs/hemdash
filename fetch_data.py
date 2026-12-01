@@ -56,12 +56,18 @@ def nibe_points():
 
 
 def nibe():
-    pts = {str(p["parameterId"]): p for p in nibe_points()}
+    allpts = nibe_points()
+    pts = {str(p["parameterId"]): p for p in allpts}
     out = {}
     for key, pid in NIBE_MAP.items():
         v = pts.get(pid, {}).get("value")
         if isinstance(v, (int, float)):
             out[key] = round(v, 1)
+    missing = [k for k in NIBE_MAP if k not in out]
+    if missing:
+        print(f"Nibe: hittade inte {', '.join(missing)}. Pumpen rapporterar:")
+        for p in allpts:
+            print("  ", p["parameterId"], p.get("parameterName"), p.get("value"), p.get("parameterUnit", ""))
     return out
 
 
