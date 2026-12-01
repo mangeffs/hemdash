@@ -11,12 +11,12 @@ Surfplattan öppnar bara en vanlig webbadress.
    - Namn: till exempel `hem`
    - Välj *Public* (krävs för gratis Pages)
    - Kryssa **inte** i README/gitignore, repot ska vara tomt.
-3. **Ladda upp filerna**: på repo-sidan, *uploading an existing file*. Dra in **allt innehåll i mappen E:\HEM**
-   (`index.html`, `fetch_data.py`, `.gitignore`, `.env.example`, `README.md` och mappen `.github`).
-   Klicka *Commit changes*.
-   - Mappen `.github` är dold i Utforskaren. Visa dolda filer (Visa > Dolda objekt). Om uppladdningen
-     inte tar med mappen: *Add file > Create new file*, skriv `.github/workflows/update.yml`
-     som filnamn och klistra in innehållet.
+3. **Ladda upp filerna**: på repo-sidan, *uploading an existing file*. Dra in `index.html`, `fetch_data.py`,
+   `.gitignore`, `.env.example` och `README.md` från E:\HEM. Klicka *Commit changes*.
+   (`.gitignore` och `.env.example` är dolda filer. Visa dolda objekt i Utforskaren om de inte syns.)
+   Skapa sedan jobbet: *Add file > Create new file*, skriv `.github/workflows/update.yml` som filnamn
+   (snedstrecken skapar mapparna), öppna `update-workflow.yml` i E:\HEM, kopiera hela innehållet,
+   klistra in och *Commit changes*.
 4. **Slå på Pages**: *Settings > Pages > Build and deployment > Source: GitHub Actions*.
 5. **Lägg in hemligheter**: *Settings > Secrets and variables > Actions > New repository secret*.
    Skapa en i taget (namnen måste stämma exakt):
@@ -27,7 +27,7 @@ Surfplattan öppnar bara en vanlig webbadress.
    | `MYUPLINK_CLIENT_SECRET` | Client Secret därifrån |
    | `SOLIS_KEY_ID` | KeyID från soliscloud.com (när Solis svarat) |
    | `SOLIS_KEY_SECRET` | KeySecret därifrån |
-   | `KALENDER_IDS` | Google-kalenderns ID, flera avskilda med komma |
+   | `ICAL_URL` | Kalenderns *Hemliga adress i iCal-format* (se Kalendern nedan) |
 
    Saknas Solis-nycklarna hoppar programmet över Solis. Resten fungerar ändå.
 6. **Starta första körningen**: fliken *Actions* > *Uppdatera dashboard* > *Run workflow*.
@@ -41,9 +41,14 @@ Surfplattan öppnar bara en vanlig webbadress.
 
 ## Kalendern
 
-I Google Kalender: kalenderns inställningar > *Kalender-ID*. Kalendern måste vara delad, eller så måste
-surfplattan vara inloggad på rätt Google-konto i webbläsaren. Är kalendern privat och plattan inte
-inloggad visas bara en inloggningsruta.
+Jobbet hämtar händelserna via kalenderns hemliga iCal-adress och sidan ritar en egen agenda
+(titel och tid, 8 dagar framåt). Ingen inloggning behövs på plattan.
+
+1. Google Kalender på datorn > kalenderns *Inställningar* > *Integrera kalender*.
+2. Kopiera **Hemlig adress i iCal-format** (slutar på `.ics`).
+3. Lägg in den som hemligheten `ICAL_URL` på GitHub. Klistra aldrig in adressen i chatten eller i koden.
+   Den som har adressen kan läsa hela kalendern. Skapa en ny via *Återställ hemlig adress* om den läcker.
+4. Händelserna hamnar i `data.json` på den publika sidan. Alla som känner sidans adress kan alltså i teorin läsa dem.
 
 ## Nibe: vilka värden finns hos er?
 

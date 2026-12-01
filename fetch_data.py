@@ -4,13 +4,13 @@
 Nycklar läses från miljövariabler (aldrig från koden):
   MYUPLINK_CLIENT_ID, MYUPLINK_CLIENT_SECRET
   SOLIS_KEY_ID, SOLIS_KEY_SECRET
-  KALENDER_IDS   (kommaseparerat, valfritt)
+  ICAL_URL       (Google Kalenders "hemliga adress i iCal-format")
 
 Kör lokalt:      python fetch_data.py
 Lista Nibe-data: python fetch_data.py --list
 """
 import base64, hashlib, hmac, json, os, sys, urllib.error, urllib.parse, urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import formatdate
 
 OUT = os.environ.get("DATA_FILE", "data.json")
@@ -105,6 +105,28 @@ def solis():
     return out
 
 
+# ---------------- Kalender (iCal) ----------------
+def kalender():
+    import icalendar, recurring_ical_events
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Europe/Stockholm")
+    req = urllib.request.Request(os.environ["ICAL_URL"], headers={"User-Agent": UA})
+    cal = icalendar.Calendar.from_ical(urllib.request.urlopen(req, timeout=30).read())
+    start = datetime.now(tz).replace(hour=0, minute=0, second=0, microsecond=0)
+    out = []
+    for e in recurring_ical_events.of(cal).between(start, start + timedelta(days=8)):
+        s = e["DTSTART"].dt
+        en = e["DTEND"].dt if e.get("DTEND") else s
+        heldag = not isinstance(s, datetime)
+        if not heldag:
+            s = s.astimezone(tz) if s.tzinfo else s.replace(tzinfo=tz)
+            en = en.astimezone(tz) if en.tzinfo else en.replace(tzinfo=tz)
+        out.append({"start": s.isoformat(), "slut": en.isoformat(), "heldag": heldag,
+                    "titel": str(e.get("SUMMARY", "(utan titel)"))})
+    out.sort(key=lambda x: (x["start"], x["titel"]))
+    return {"kalender_handelser": out[:40]}
+
+
 # ---------------- Huvudprogram ----------------
 def main():
     if "--list" in sys.argv:
@@ -120,6 +142,7 @@ def main():
     for name, needs, fn in (
         ("Nibe", ("MYUPLINK_CLIENT_ID", "MYUPLINK_CLIENT_SECRET"), nibe),
         ("Solis", ("SOLIS_KEY_ID", "SOLIS_KEY_SECRET"), solis),
+        ("Kalender", ("ICAL_URL",), kalender),
     ):
         if not all(os.environ.get(k) for k in needs):
             print(f"{name}: nycklar saknas, hoppar över")
@@ -131,9 +154,6 @@ def main():
         except Exception as e:  # behåll senast kända värden
             print(f"{name}: misslyckades ({type(e).__name__}: {e}) – behåller gamla värden")
 
-    ids = [x.strip() for x in os.environ.get("KALENDER_IDS", "").split(",") if x.strip()]
-    if ids:
-        data["kalender"] = ids
     data["uppdaterad"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     json.dump(data, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
