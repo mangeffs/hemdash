@@ -106,3 +106,7 @@ eller är fel. En frånluftspump har inte alla givare som en bergvärmepump.
 - **Familjebilder**: lägg Drive-mappens länk som ny secret `DRIVE_MAPP` (Settings > Secrets and variables > Actions) och lägg till raden `DRIVE_MAPP: ${{ secrets.DRIVE_MAPP }}` under `env:` i `.github/workflows/update.yml` (se `update-workflow.yml`). Mappen måste vara delad som "Alla med länken kan visa". Bilderna slumpas och visas på skärmsläckaren dagtid.
 
 - **Historik**: klicka på Förbrukning (knappen "Historik") eller Elpris ("Prishistorik") för dag/månad/år-diagram över kostnad, förbrukning och snittpris, med jämförelse mot samma månad året innan. Data kommer från Tibbers API (hämtas var 3:e timme). Värmepumpens delkostnad finns bara från det att den började sparas.
+
+- **Flera bildmappar**: `DRIVE_MAPP` kan innehålla flera mappar, en per rad: `Semester=https://drive.google.com/drive/folders/...` (eller bara länken, då heter mappen "Mapp 1", "Mapp 2" ...). Alla mappar blandas på skärmsläckaren. Tryck på ⚙️ i översta raden för att slå av och på enskilda mappar (valet sparas på surfplattan). Bara bilder direkt i mappen räknas, inte undermappar.
+- **🎵 och 🛒**: knappar som öppnar YouTube Music och Google Keep (appen på Android). Länkarna står överst i `index.html` (`CONFIG.musik`, `CONFIG.inkop`). Klistra in länken till er delade Keep-lista i `CONFIG.inkop` om ni vill. Bluetooth-högtalaren parar ni i Androids inställningar.
+- **Soltider**: i väderdetaljen visas soluppgång, solnedgång och dagens längd med +/- minuter mot gårdagen.

@@ -365,12 +365,26 @@ def matsedel():
     return {"matsedel": tolka_matsedel(p.chunks, datetime.now(ZoneInfo("Europe/Stockholm")).date())}
 
 
-# ---------------- Familjebilder (delad Google Drive-mapp) ----------------
-def drive_bilder():
-    """DRIVE_MAPP = mapp-id eller hela länken. Mappen måste vara delad som 'Alla med länken'."""
-    rad = os.environ["DRIVE_MAPP"].strip()
-    m = re.search(r"folders/([\w-]+)", rad) or re.search(r"[?&]id=([\w-]+)", rad)
-    mapp = m.group(1) if m else rad
+# ---------------- Familjebilder (delade Google Drive-mappar) ----------------
+def drive_mappar():
+    """DRIVE_MAPP: en mapp per rad, 'Namn=länk' eller bara länken/id:t.
+    Mapparna måste vara delade som 'Alla med länken'. Bilder direkt i mappen räknas (inte undermappar)."""
+    mappar = []
+    for rad in os.environ["DRIVE_MAPP"].replace("\r", "").split("\n"):
+        rad = rad.strip()
+        if not rad:
+            continue
+        if re.match(r"^https?://", rad) or re.match(r"^[\w-]{20,}$", rad) or "=" not in rad:
+            namn, lank = "", rad
+        else:
+            namn, lank = [x.strip() for x in rad.split("=", 1)]
+        mappar.append((namn or f"Mapp {len(mappar) + 1}", lank))
+    return mappar
+
+
+def drive_bilder_en(lank):
+    m = re.search(r"folders/([\w-]+)", lank) or re.search(r"[?&]id=([\w-]+)", lank)
+    mapp = m.group(1) if m else lank
     req = urllib.request.Request("https://drive.google.com/embeddedfolderview?id=" + mapp,
                                  headers={"User-Agent": "Mozilla/5.0 " + UA})
     html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
@@ -380,7 +394,19 @@ def drive_bilder():
             ids.append(fid)
     if not ids:
         raise RuntimeError("hittade inga bilder (är mappen delad som 'Alla med länken'?)")
-    return {"bilder": ["https://lh3.googleusercontent.com/d/" + i + "=w1600" for i in ids[:80]]}
+    return ["https://lh3.googleusercontent.com/d/" + i + "=w1600" for i in ids[:80]]
+
+
+def drive_bilder():
+    ut = []
+    for namn, lank in drive_mappar():
+        try:
+            ut.append({"namn": namn, "bilder": drive_bilder_en(lank)})
+        except Exception as e:
+            print(f"  Bilder, mappen '{namn}': misslyckades ({type(e).__name__}: {e})")
+    if not ut:
+        raise RuntimeError("inga bilder kunde hämtas")
+    return {"bilder_mappar": ut, "bilder": []}
 
 
 # ---------------- Värmepumpens kostnad (uppskattad) ----------------

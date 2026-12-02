@@ -35,6 +35,7 @@ body[data-tema="dag"] .pill.good { background:#dcf5e5; } body[data-tema="dag"] .
 #wx .ico { font-size:2.6rem; line-height:1; }
 #wx .t { font-size:2.4rem; font-weight:300; line-height:1; }
 #wx .s { font-size:.9rem; color:var(--dim); line-height:1.25; }
+#top .ib { width:3.2rem; height:3.2rem; border-radius:50%; background:var(--card); box-shadow:var(--shadow); font-size:1.35rem; display:flex; align-items:center; justify-content:center; flex:none; text-decoration:none; color:inherit; }
 #temabtn { width:3.2rem; height:3.2rem; border-radius:50%; background:var(--card); box-shadow:var(--shadow); font-size:1.35rem; display:flex; align-items:center; justify-content:center; flex:none; }
 
 /* ===== Rutnät ===== */
@@ -145,6 +146,7 @@ svg.spark { width:100%; height:100%; display:block; overflow:visible; }
 .kost .l { font-size:.66rem; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; }
 .kost .v { font-size:1.3rem; line-height:1.15; } .kost .v small { font-size:.75rem; color:var(--dim); }
 .kost .s { font-size:.68rem; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sun { font-size:.78rem; margin-top:.15rem; } .sun.bra { color:var(--good,#4ade80); } .sun.dim { color:var(--dim); }
 .chip.on { background:var(--accent); color:#fff; }
 .kvt.k4 th { font-weight:400; color:var(--dim); font-size:.8rem; text-align:right; padding-bottom:.3rem; }
 .kvt.k4 td { text-align:right; } .kvt.k4 td:first-child, .kvt.k4 th:first-child { text-align:left; }
@@ -190,6 +192,9 @@ body[data-tema="natt"] #vclock { font-size:10rem; } body[data-tema="natt"] #vilo
     <div id="datebox"><div id="date"></div><div id="week"></div></div>
     <div id="alert"></div>
     <div id="wx" data-act="open:vader"><div class="ico" id="wxi"></div><div class="t num" id="wxt"></div><div class="s" id="wxs"></div></div>
+    <a class="ib" id="musikbtn" aria-label="Musik" data-lank="musik">🎵</a>
+    <a class="ib" id="inkopbtn" aria-label="Inköpslista" data-lank="inkop">🛒</a>
+    <button class="ib" data-act="open:inst" aria-label="Inställningar">⚙️</button>
     <button id="temabtn" data-act="tema" aria-label="Byt tema">🌓</button>
   </div>
 
@@ -220,6 +225,8 @@ const CONFIG = {
   natt: { fran: 22, till: 6 },                   // klockslag då nattläget gäller
   viloMin: 5,                                    // minuter utan tryck innan vilolaget (klocka/bilder)
   bilder: [],                                    // adresser till bilder för vilolaget (valfritt)
+  musik: "https://music.youtube.com/",            // knapp 🎵 (öppnar YouTube Music-appen på Android)
+  inkop: "https://keep.google.com/",              // knapp 🛒 (klistra in länken till er delade Keep-lista om ni vill)
 };
 /* ================================================== */
 
@@ -263,8 +270,12 @@ async function hamtaData(){
 const WMO = c => c==0?["☀️","Klart"]:c<=2?["🌤️","Mest klart"]:c==3?["☁️","Mulet"]:c<=48?["🌫️","Dimma"]:c<=57?["🌦️","Duggregn"]:c<=67?["🌧️","Regn"]:c<=77?["🌨️","Snö"]:c<=82?["🌦️","Skurar"]:c<=86?["🌨️","Snöbyar"]:["⛈️","Åska"];
 async function hamtaVader(){
   try{
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset,wind_speed_10m_max&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=7`;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset,wind_speed_10m_max&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=7&past_days=1`;
     WX = await (await fetch(u)).json();
+    if(WX.daily && WX.daily.time.length>1 && WX.daily.time[0] < dKey(new Date())){   // gårdagen används bara för soltiderna
+      WX.igar = {sunrise:WX.daily.sunrise[0], sunset:WX.daily.sunset[0]};
+      Object.keys(WX.daily).forEach(k=>{ WX.daily[k] = WX.daily[k].slice(1); });
+    }
     renderAll();
   }catch(e){}
 }
@@ -489,7 +500,7 @@ let DET = null, KALMAN = null, KALSEL = null;
 function openDet(n){ DET = n; if(n==="kal"){ const d=new Date(); KALMAN = new Date(d.getFullYear(), d.getMonth(), 1); KALSEL = dKey(d); } $("modal").classList.add("on"); renderDetalj(); $("sheet").scrollTop = 0; }
 function closeDet(){ DET = null; $("modal").classList.remove("on"); }
 function renderDetalj(){
-  const f = {hist:detHist, el:detEl, forb:detForb, vp:detVp, sol:detSol, vader:detVader, kal:detKal, lunch:detLunch}[DET]; if(!f) return;
+  const f = {inst:detInst, hist:detHist, el:detEl, forb:detForb, vp:detVp, sol:detSol, vader:detVader, kal:detKal, lunch:detLunch}[DET]; if(!f) return;
   const s = $("sheet"), top = s.scrollTop;
   s.innerHTML = `<button class="x" data-act="close" aria-label="Stäng">✕</button>` + f();
   s.scrollTop = top;
@@ -620,6 +631,18 @@ function detSol(){
   return `<h2>Solceller</h2><div class="stats"><div class="stat"><div class="l">Just nu</div><div class="v num">${nf(DATA.sol_nu,2)} <small>kW</small></div></div><div class="stat"><div class="l">Idag</div><div class="v num">${nf(DATA.sol_idag,1)} <small>kWh</small></div></div></div>`;
 }
 
+/* Soltider mot gårdagen: +/- minuter (grönt när det blir ljusare) */
+function minDag(t){ return +t.slice(11,13)*60 + +t.slice(14,16); }
+function dagLangd(a,b){ const m = minDag(b)-minDag(a); return Math.floor(m/60)+" h "+p2(m%60)+" min"; }
+function sunDiff(typ){
+  if(!WX || !WX.igar || !WX.daily) return "";
+  const D = WX.daily, G = WX.igar;
+  const d = typ==="upp" ? minDag(D.sunrise[0])-minDag(G.sunrise) : typ==="ned" ? minDag(D.sunset[0])-minDag(G.sunset)
+          : (minDag(D.sunset[0])-minDag(D.sunrise[0]))-(minDag(G.sunset)-minDag(G.sunrise));
+  const bra = typ==="upp" ? d<0 : d>0;
+  const txt = d===0 ? "som igår" : (d>0?"+":"−")+Math.abs(d)+" min mot igår";
+  return `<div class="sun ${d===0?"dim":bra?"bra":"dim"}">${txt}</div>`;
+}
 function detVader(){
   if(!WX) return `<h2>Väder</h2><div class="sub">Laddar…</div>`;
   const now = new Date(), nk = dKey(now)+"T"+p2(now.getHours()), i0 = Math.max(0, WX.hourly.time.findIndex(t=>t.slice(0,13)===nk));
@@ -627,8 +650,9 @@ function detVader(){
   const D = WX.daily, dagar = D.time.map((t,i)=>{ const d=new Date(t+"T12:00:00"); return `<div class="drow"><div class="dn">${i===0?"Idag":i===1?"Imorgon":cap(d.toLocaleDateString("sv-SE",{weekday:"long"}))}</div><div class="di">${WMO(D.weather_code[i])[0]}</div><div class="sub">${D.precipitation_sum[i]>0?nf(D.precipitation_sum[i],1)+" mm":""}</div><div class="dt">${Math.round(D.temperature_2m_max[i])}° / ${Math.round(D.temperature_2m_min[i])}°</div></div>`; }).join("");
   const c = WX.current;
   return `<h2>Väder · ${esc(CONFIG.plats)}</h2><div class="sub">${esc(WMO(c.weather_code)[1])}, känns som ${Math.round(c.apparent_temperature)}° · vind ${Math.round(c.wind_speed_10m)} m/s</div>
-   <div class="stats"><div class="stat"><div class="l">Nu</div><div class="v num">${Math.round(c.temperature_2m)} <small>°C</small></div></div>
-    <div class="stat"><div class="l">Soluppgång</div><div class="v num">${D.sunrise[0].slice(11)}</div></div><div class="stat"><div class="l">Solnedgång</div><div class="v num">${D.sunset[0].slice(11)}</div></div>
+   <div class="stats" style="grid-template-columns:repeat(5,1fr)"><div class="stat"><div class="l">Nu</div><div class="v num">${Math.round(c.temperature_2m)} <small>°C</small></div></div>
+    <div class="stat"><div class="l">Soluppgång</div><div class="v num">${D.sunrise[0].slice(11)}</div>${sunDiff("upp")}</div><div class="stat"><div class="l">Solnedgång</div><div class="v num">${D.sunset[0].slice(11)}</div>${sunDiff("ned")}</div>
+    <div class="stat"><div class="l">Dagens längd</div><div class="v num">${dagLangd(D.sunrise[0],D.sunset[0])}</div>${sunDiff("len")}</div>
     <div class="stat"><div class="l">Max vind idag</div><div class="v num">${Math.round(D.wind_speed_10m_max[0])} <small>m/s</small></div></div></div>
    <h4>Kommande 24 timmar</h4><div class="hscroll">${h.join("")}</div><h4>Veckan</h4>${dagar}`;
 }
@@ -725,6 +749,7 @@ function updateVilo(){
     $("vinfo").innerHTML = ute + el;
     const ag = viloAgenda(n); $("vagenda").innerHTML = ag; v.classList.toggle("agenda", !!ag);
     if(!nattL && BILDER.length && Date.now()-bildSkift>20000){ bildSkift = Date.now(); visaBild(); }
+    if(!BILDER.length){ $("bg1").classList.remove("on"); $("bg2").classList.remove("on"); bildAkt = 0; }
     v.classList.toggle("foto", !nattL && bildAkt>0);
   }
   v.classList.toggle("on", ska); viloPa = ska;
@@ -737,12 +762,30 @@ function visaBild(){
   im.onerror = ()=>{ bildSkift = 0; };
   im.src = url;
 }
+function bildMappar(){
+  if(DATA.bilder_mappar && DATA.bilder_mappar.length) return DATA.bilder_mappar;
+  return (DATA.bilder && DATA.bilder.length) ? [{namn:"Bilder", bilder:DATA.bilder}] : [];
+}
+let BILDAV = {}; try{ BILDAV = JSON.parse(localStorage.getItem("bild_av")||"{}"); }catch(e){}
 function uppdateraBilder(){
-  const l = CONFIG.bilder.concat(DATA.bilder||[]), nyckel = l.join("|");
+  const l = CONFIG.bilder.concat(...bildMappar().filter(m=>!BILDAV[m.namn]).map(m=>m.bilder)), nyckel = l.join("|");
   if(nyckel===BILDKEY) return;
   BILDKEY = nyckel; BILDER = l.slice();
   for(let i=BILDER.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [BILDER[i],BILDER[j]] = [BILDER[j],BILDER[i]]; }
   bildIx = 0;
+}
+/* Inställningar: vilka bildmappar som spelas på skärmsläckaren (sparas på den här enheten) */
+function detInst(){
+  const m = bildMappar();
+  const chips = m.map((x,i)=>`<button class="chip ${BILDAV[x.namn]?"":"on"}" data-act="bmapp:${i}">${esc(x.namn)} <small>· ${x.bilder.length}</small></button>`).join(" ");
+  const valda = m.filter(x=>!BILDAV[x.namn]).reduce((a,x)=>a+x.bilder.length,0)+CONFIG.bilder.length;
+  return `<h2>Inställningar</h2>
+   <h4>Bildmappar för skärmsläckaren</h4>
+   ${m.length?`<div class="sub">Tryck för att slå på eller av en mapp. Alla markerade mappar blandas och spelas upp. Valet sparas på den här enheten.</div>
+   <div class="chips" style="margin:.6rem 0">${chips}</div>
+   <div class="row" style="gap:.6rem"><button class="chip" data-act="balla:1">Alla på</button><button class="chip" data-act="balla:0">Alla av</button><span class="sub">${valda} bilder i spelning</span></div>`
+   :`<div class="sub">Inga bildmappar hittades än. Lägg in mapplänkar i hemligheten DRIVE_MAPP (en per rad, <code>Namn=länk</code>).</div>`}
+   <h4>Snabbknappar</h4><div class="sub">🎵 öppnar YouTube Music och 🛒 öppnar inköpslistan i Google Keep. Länkarna ändrar du överst i index.html (CONFIG.musik och CONFIG.inkop).</div>`;
 }
 /* Dagens hela agenda till vilolaget (är dagen slut visas imorgon) */
 function viloAgenda(nu){
@@ -807,6 +850,8 @@ document.addEventListener("click", e=>{
   else if(a==="chip"){ e.stopPropagation(); const n = kalNamn()[+arg]; AV[n] = !AV[n]; try{ localStorage.setItem("kal_av", JSON.stringify(AV)); }catch(x){} renderAll(); }
   else if(a==="kmanad"){ KALMAN = new Date(KALMAN.getFullYear(), KALMAN.getMonth()+(+arg), 1); renderDetalj(); }
   else if(a==="kidag"){ const d=new Date(); KALMAN = new Date(d.getFullYear(), d.getMonth(), 1); KALSEL = dKey(d); renderDetalj(); }
+  else if(a==="bmapp"){ const m = bildMappar()[+arg]; if(m){ BILDAV[m.namn] = !BILDAV[m.namn]; try{ localStorage.setItem("bild_av", JSON.stringify(BILDAV)); }catch(x){} uppdateraBilder(); renderDetalj(); } }
+  else if(a==="balla"){ bildMappar().forEach(m=>{ BILDAV[m.namn] = arg==="0"; }); try{ localStorage.setItem("bild_av", JSON.stringify(BILDAV)); }catch(x){} uppdateraBilder(); renderDetalj(); }
   else if(a==="hist"){ HM = arg; openDet("hist"); }
   else if(a==="hv"){ HV = arg; renderDetalj(); }
   else if(a==="hm"){ HM = arg; renderDetalj(); }
@@ -814,6 +859,16 @@ document.addEventListener("click", e=>{
   if(a!=="close" && !(a==="open")) e.stopPropagation();
 }, true);
 ["touchstart","pointerdown","keydown"].forEach(ev=>document.addEventListener(ev, ()=>{ senastTryck = Date.now(); }, true));
+
+/* 🎵/🛒: öppna appen på Android (Fully Kiosk), annars en ny flik */
+const ANDROID = /Android/i.test(navigator.userAgent);
+const APPPKT = {musik:"com.google.android.apps.youtube.music", inkop:"com.google.android.keep"};
+function lankHref(typ){
+  const u = CONFIG[typ]; if(!u) return null;
+  if(!ANDROID) return u;
+  try{ const x = new URL(u); return `intent://${x.host}${x.pathname}${x.search}#Intent;scheme=${x.protocol.replace(":","")};package=${APPPKT[typ]};S.browser_fallback_url=${encodeURIComponent(u)};end`; }catch(e){ return u; }
+}
+document.querySelectorAll("[data-lank]").forEach(a=>{ const h = lankHref(a.dataset.lank); if(h){ a.href = h; if(!ANDROID) a.target = "_blank"; a.rel = "noopener"; } else a.style.display = "none"; });
 
 /* ================= START ================= */
 async function vaken(){ try{ if("wakeLock" in navigator) await navigator.wakeLock.request("screen"); }catch(e){} }
