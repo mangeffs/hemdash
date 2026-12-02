@@ -130,7 +130,7 @@ def tibber():
     q = ("{ viewer { websocketSubscriptionUrl homes { id features { realTimeConsumptionEnabled } "
          "currentSubscription { priceInfo { current { total energy tax level startsAt } "
          "today { total startsAt level } tomorrow { total startsAt level } } } "
-         "consumption(resolution: HOURLY, last: 48) { nodes { from to consumption cost } } } } }")
+         "consumption(resolution: HOURLY, last: 768) { nodes { from to consumption cost unitPrice } } } } }")
     j = http(url, data=json.dumps({"query": q}).encode(), headers={
         "Authorization": "Bearer " + os.environ["TIBBER_TOKEN"], "Content-Type": "application/json"})
     if j.get("errors"):
@@ -149,14 +149,64 @@ def tibber():
         out[nyckel] = [{"t": x["startsAt"], "v": round(x["total"] * 100, 1), "n": x.get("level")}
                        for x in (pi.get(lista) or []) if x.get("total") is not None]
     from zoneinfo import ZoneInfo
-    idag = datetime.now(ZoneInfo("Europe/Stockholm")).date().isoformat()
-    nodes = [n for n in (((h.get("consumption") or {}).get("nodes")) or []) if str(n.get("from", ""))[:10] == idag]
+    tz = ZoneInfo("Europe/Stockholm")
+    nu = datetime.now(tz)
     allnodes = ((h.get("consumption") or {}).get("nodes")) or []
+
+    def lokal(n):
+        return datetime.fromisoformat(str(n["from"])).astimezone(tz)
+
+    # Pris per timme (kr/kWh): unitPrice, annars kostnad/förbrukning
+    prishour, rader = {}, []
+    for n in allnodes:
+        try:
+            t = lokal(n)
+        except Exception:
+            continue
+        kwh, kr = n.get("consumption"), n.get("cost")
+        p = n.get("unitPrice")
+        if p is None and kwh and kr is not None:
+            p = kr / kwh
+        if p is not None:
+            prishour[t.strftime("%Y-%m-%dT%H")] = p
+        rader.append((t, kwh, kr))
+    for x in out.get("pris_idag", []):
+        try:
+            prishour[datetime.fromisoformat(x["t"]).astimezone(tz).strftime("%Y-%m-%dT%H")] = x["v"] / 100
+        except Exception:
+            pass
+    out["_prishour"] = prishour
+
+    # Förbrukning/kostnad: idag, denna vecka (från måndag), denna månad
+    idag = nu.date()
+    gr = {"idag": idag, "vecka": idag - timedelta(days=idag.weekday()), "manad": idag.replace(day=1)}
+    sam = {k: {"kwh": 0.0, "kr": 0.0} for k in gr}
+    for t, kwh, kr in rader:
+        for k, fran in gr.items():
+            if t.date() >= fran and kwh is not None:
+                sam[k]["kwh"] += kwh
+                sam[k]["kr"] += kr or 0
+    out["kostnad"] = {k: {"kwh": round(v["kwh"], 2), "kr": round(v["kr"], 1), "fran": gr[k].isoformat()}
+                      for k, v in sam.items()}
+    out["forb_idag"] = out["kostnad"]["idag"]["kwh"]
+    out["kost_idag"] = out["kostnad"]["idag"]["kr"]
     out["forb_timmar"] = [{"t": n["from"], "kwh": round(n["consumption"], 3),
                            "kr": (round(n["cost"], 2) if n.get("cost") is not None else None)}
-                          for n in allnodes if n.get("consumption") is not None]
-    out["forb_idag"] = round(sum(n.get("consumption") or 0 for n in nodes), 2)
-    out["kost_idag"] = round(sum(n.get("cost") or 0 for n in nodes), 1)
+                          for n in allnodes if n.get("consumption") is not None
+                          and lokal(n) >= nu - timedelta(hours=60)]
+
+    # Snittpris per dygn de senaste 30 dagarna (utan idag) som referens
+    perdag = {}
+    for k, p in prishour.items():
+        perdag.setdefault(k[:10], []).append(p)
+    dagar = []
+    for i in range(1, 31):
+        d = (idag - timedelta(days=i)).isoformat()
+        if len(perdag.get(d, [])) >= 20:
+            dagar.append({"d": d, "snitt": round(sum(perdag[d]) / len(perdag[d]) * 100, 1)})
+    if dagar:
+        out["pris_30d"] = {"snitt": round(sum(x["snitt"] for x in dagar) / len(dagar), 1),
+                           "dagar": dagar, "antal": len(dagar)}
     return out
 
 
@@ -274,6 +324,59 @@ def matsedel():
     return {"matsedel": tolka_matsedel(p.chunks, datetime.now(ZoneInfo("Europe/Stockholm")).date())}
 
 
+# ---------------- Familjebilder (delad Google Drive-mapp) ----------------
+def drive_bilder():
+    """DRIVE_MAPP = mapp-id eller hela länken. Mappen måste vara delad som 'Alla med länken'."""
+    rad = os.environ["DRIVE_MAPP"].strip()
+    m = re.search(r"folders/([\w-]+)", rad) or re.search(r"[?&]id=([\w-]+)", rad)
+    mapp = m.group(1) if m else rad
+    req = urllib.request.Request("https://drive.google.com/embeddedfolderview?id=" + mapp,
+                                 headers={"User-Agent": "Mozilla/5.0 " + UA})
+    html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
+    ids = []
+    for fid, titel in re.findall(r'id="entry-([\w-]+)".{0,800}?flip-entry-title">([^<]+)<', html, re.S):
+        if re.search(r"\.(jpe?g|png|webp|heic)$", titel.strip(), re.I) and fid not in ids:
+            ids.append(fid)
+    if not ids:
+        raise RuntimeError("hittade inga bilder (är mappen delad som 'Alla med länken'?)")
+    return {"bilder": ["https://lh3.googleusercontent.com/d/" + i + "=w1600" for i in ids[:80]]}
+
+
+# ---------------- Värmepumpens kostnad (uppskattad) ----------------
+def vp_kostnad(data, prishour, nu_ts):
+    """Integrerar vp_effekt (kW) över tid till kWh per timme, sparas i data['vp_timmar'].
+    Kostnaden = kWh * timpris. Börjar spara först när den här koden körts."""
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Europe/Stockholm")
+    kw, sen = data.get("vp_effekt"), data.get("vp_senast")
+    vt = data.setdefault("vp_timmar", {})
+    if isinstance(kw, (int, float)) and isinstance(sen, list) and 0 < nu_ts - sen[0] <= 1800:
+        dt_h = (nu_ts - sen[0]) / 3600
+        medel = (kw + sen[1]) / 2
+        mitt = datetime.fromtimestamp((nu_ts + sen[0]) / 2, tz).strftime("%Y-%m-%dT%H")
+        vt[mitt] = round(vt.get(mitt, 0) + max(medel, 0) * dt_h, 4)
+    if isinstance(kw, (int, float)):
+        data["vp_senast"] = [nu_ts, kw]
+    grans = (datetime.fromtimestamp(nu_ts, tz) - timedelta(days=33)).strftime("%Y-%m-%dT%H")
+    for k in [k for k in vt if k < grans]:
+        del vt[k]
+    if not vt:
+        return
+    idag = datetime.fromtimestamp(nu_ts, tz).date()
+    fran = {"idag": idag, "vecka": idag - timedelta(days=idag.weekday()), "manad": idag.replace(day=1)}
+    reserv = (data.get("pris_nu") or 0) / 100
+    res = {}
+    for namn, d0 in fran.items():
+        kwh = kr = 0.0
+        for k, v in vt.items():
+            if k[:10] >= d0.isoformat():
+                kwh += v
+                kr += v * prishour.get(k, reserv)
+        res[namn] = {"kwh": round(kwh, 2), "kr": round(kr, 1)}
+    data["vp_kostnad"] = res
+    data["vp_fran"] = min(vt)[:10]
+
+
 # ---------------- Huvudprogram ----------------
 def main():
     if "--list" in sys.argv:
@@ -286,27 +389,36 @@ def main():
     except Exception:
         data = {}
 
-    ok_nu = set()
+    ok_nu, prishour = set(), {}
     for name, needs, fn in (
         ("Nibe", ("MYUPLINK_CLIENT_ID", "MYUPLINK_CLIENT_SECRET"), nibe),
         ("Solis", ("SOLIS_KEY_ID", "SOLIS_KEY_SECRET"), solis),
         ("Tibber", ("TIBBER_TOKEN",), tibber),
         ("Kalender", ("ICAL_URL",), kalender),
         ("Matsedel", (), matsedel),
+        ("Bilder", ("DRIVE_MAPP",), drive_bilder),
     ):
         if not all(os.environ.get(k) for k in needs):
             print(f"{name}: nycklar saknas, hoppar över")
             continue
         try:
-            data.update(fn())
+            res = fn()
+            prishour = res.pop("_prishour", None) or prishour
+            data.update(res)
             ok_nu.add(name)
             data[f"{name.lower()}_ok"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             print(f"{name}: OK")
         except Exception as e:  # behåll senast kända värden
             print(f"{name}: misslyckades ({type(e).__name__}: {e}) – behåller gamla värden")
 
-    # Historik för små kurvor: en punkt per körning, senaste ~26 timmarna
     nu = int(time.time())
+    if "Nibe" in ok_nu:
+        try:
+            vp_kostnad(data, prishour, nu)
+        except Exception as e:
+            print(f"VP-kostnad: misslyckades ({type(e).__name__}: {e})")
+
+    # Historik för små kurvor: en punkt per körning, senaste ~26 timmarna
     hist = data.setdefault("hist", {})
     for nyckel, kalla in (("ute_varme", "Nibe"), ("framledning", "Nibe"), ("varmvatten", "Nibe"),
                           ("inne", "Nibe"), ("vp_effekt", "Nibe"), ("pris_nu", "Tibber")):

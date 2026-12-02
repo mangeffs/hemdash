@@ -134,6 +134,20 @@ svg.spark { width:100%; height:100%; display:block; overflow:visible; }
 .mday.ut { opacity:.35; } .mday.idag { box-shadow:inset 0 0 0 2px var(--accent); } .mday.sel { background:var(--accent); color:#fff; }
 .mday .n { font-size:1rem; } .mday .dots { display:flex; gap:.18rem; flex-wrap:wrap; }
 .mday .dots .dot { width:.5rem; height:.5rem; }
+.wk { display:grid; grid-template-columns:repeat(7,1fr); column-gap:.3rem; margin-bottom:.3rem; }
+.wk .mday { min-height:0; }
+.wk .mday .dots { margin-top:auto; min-height:.5rem; }
+.mbar { position:relative; z-index:2; align-self:center; margin:0 .08rem; height:1.12rem; line-height:1.12rem; padding:0 .4rem; font-size:.72rem; font-weight:600; color:#0b1220; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; border-radius:0; }
+.mbar.s { border-top-left-radius:.6rem; border-bottom-left-radius:.6rem; margin-left:.3rem; }
+.mbar.e { border-top-right-radius:.6rem; border-bottom-right-radius:.6rem; margin-right:.3rem; }
+.kost { display:grid; grid-template-columns:repeat(3,1fr); gap:.45rem; }
+.kost > div { background:var(--card2); border-radius:.8rem; padding:.4rem .6rem; min-width:0; }
+.kost .l { font-size:.66rem; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; }
+.kost .v { font-size:1.3rem; line-height:1.15; } .kost .v small { font-size:.75rem; color:var(--dim); }
+.kost .s { font-size:.68rem; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.kvt.k4 th { font-weight:400; color:var(--dim); font-size:.8rem; text-align:right; padding-bottom:.3rem; }
+.kvt.k4 td { text-align:right; } .kvt.k4 td:first-child, .kvt.k4 th:first-child { text-align:left; }
+.kvt.k4 small { color:var(--dim); }
 .lunchrow { display:flex; gap:1.2rem; padding:.7rem .9rem; border-radius:.9rem; margin-bottom:.35rem; background:var(--card2); font-size:1.2rem; }
 .lunchrow.idag { box-shadow:inset 0 0 0 2px var(--good); }
 .lunchrow b { min-width:10rem; font-weight:500; color:var(--dim); }
@@ -145,13 +159,18 @@ svg.spark { width:100%; height:100%; display:block; overflow:visible; }
 .bg.on { opacity:1; }
 #vilo .shade { position:absolute; inset:0; background:radial-gradient(ellipse at center, rgba(0,0,0,.35), rgba(0,0,0,.65)); display:none; }
 #vilo.foto .shade { display:block; }
-#vilo .in { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; gap:1rem; }
+#vilo .in { position:relative; z-index:2; display:flex; flex-direction:row; align-items:center; justify-content:center; gap:5rem; padding:0 2rem; }
+#vmain { display:flex; flex-direction:column; align-items:center; gap:1rem; }
+#vagenda { display:none; text-align:left; width:27rem; max-width:40vw; }
+#vilo.agenda #vagenda { display:block; } #vilo.agenda #vclock { font-size:9.5rem; }
+#vagenda h5 { margin:0 0 .6rem; font-size:1rem; font-weight:500; color:var(--dim); text-transform:uppercase; letter-spacing:.08em; }
+.va { display:flex; gap:1rem; padding:.42rem 0; font-size:1.3rem; border-bottom:1px solid var(--line); } .va .num { width:8.8rem; flex:none; color:var(--dim); font-size:1.05rem; padding-top:.15rem; } .va.gar { opacity:.4; } .va.pagar { color:var(--accent); } .va.mer { color:var(--dim); border:0; font-size:1.05rem; } #vilo.foto .va.mer { color:rgba(255,255,255,.7); }
 #vclock { font-size:12rem; font-weight:200; line-height:1; letter-spacing:-.03em; }
 #vdate { font-size:2rem; color:var(--dim); }
 #vinfo { font-size:1.5rem; color:var(--dim); display:flex; gap:2.2rem; flex-wrap:wrap; justify-content:center; }
 #vinfo b { color:var(--text); font-weight:400; }
-#vilo.foto #vclock, #vilo.foto #vdate, #vilo.foto #vinfo, #vilo.foto #vinfo b { color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.6); }
-body[data-tema="natt"] #vclock { font-size:10rem; }
+#vilo.foto #vclock, #vilo.foto #vdate, #vilo.foto #vinfo, #vilo.foto #vinfo b, #vilo.foto #vagenda, #vilo.foto #vagenda h5, #vilo.foto .va .num, #vilo.foto .va.pagar { color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+body[data-tema="natt"] #vclock { font-size:10rem; } body[data-tema="natt"] #vilo.agenda #vclock { font-size:9rem; }
 @media (orientation:portrait) {
   html,body { overflow:auto; } #app { height:auto; min-height:100%; }
   #top { flex-wrap:wrap; height:auto; } #alert { order:9; flex-basis:100%; }
@@ -159,7 +178,7 @@ body[data-tema="natt"] #vclock { font-size:10rem; }
   #c-kal { grid-column:1/3; grid-row:auto; min-height:24rem; } #c-el,#c-forb,#c-vp,#c-sidan { grid-column:auto; grid-row:auto; }
   #c-sidan { grid-column:1/3; grid-template-rows:none; grid-template-columns:1fr 1fr; }
   .sheet { inset:2%; } .cols { grid-template-columns:1fr; } .stats { grid-template-columns:1fr 1fr; }
-  #vclock { font-size:8rem; }
+  #vclock, #vilo.agenda #vclock { font-size:8rem; } #vilo .in { flex-direction:column; gap:2rem; } #vagenda { max-width:90vw; }
 }
 </style>
 </head>
@@ -189,7 +208,7 @@ body[data-tema="natt"] #vclock { font-size:10rem; }
 
 <div id="vilo" data-act="vaken">
   <div class="bg" id="bg1"></div><div class="bg" id="bg2"></div><div class="shade"></div>
-  <div class="in"><div id="vclock" class="num"></div><div id="vdate"></div><div id="vinfo"></div></div>
+  <div class="in"><div id="vmain"><div id="vclock" class="num"></div><div id="vdate"></div><div id="vinfo"></div></div><div id="vagenda"></div></div>
 </div>
 
 <script>
@@ -235,7 +254,7 @@ try{ AV = JSON.parse(localStorage.getItem("kal_av")||"{}"); }catch(e){}
 
 async function hamtaData(){
   try{ DATA = await (await fetch("data.json?"+Date.now())).json(); }catch(e){}
-  byggKalender();
+  byggKalender(); uppdateraBilder();
   renderAll();
   if(!liveStartad){ liveStartad = true; startaLive(); }
 }
@@ -278,15 +297,16 @@ function prisNu(){
 }
 
 /* ---- Små diagramhjälpare ---- */
+const harHist = pts => !!pts && pts.length>=2 && pts[pts.length-1][0]-pts[0][0] >= 3000;
 function spark(pts, color){
-  if(!pts || pts.length<2) return '<div class="sub" style="font-size:.75rem">samlar data…</div>';
+  if(!harHist(pts)) return "";
   const t0=pts[0][0], t1=pts[pts.length-1][0]; let mn=Infinity,mx=-Infinity; pts.forEach(p=>{mn=Math.min(mn,p[1]);mx=Math.max(mx,p[1]);});
   if(mx-mn<0.001){ mx+=1; mn-=1; }
   const W=200,H=60, d = pts.map((p,i)=>(i?"L":"M")+((p[0]-t0)/Math.max(1,t1-t0)*W).toFixed(1)+" "+(H-4-(p[1]-mn)/(mx-mn)*(H-8)).toFixed(1)).join(" ");
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${color||"var(--accent)"}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function lineBox(pts, unit, color){
-  if(!pts || pts.length<2) return '<div class="sub">Samlar historik – kurvan fylls på var 10:e minut.</div>';
+  if(!harHist(pts)) return '<div class="sub">Kurvan visas när det finns ungefär en timmes historik.</div>';
   let mn=Infinity,mx=-Infinity; pts.forEach(p=>{mn=Math.min(mn,p[1]);mx=Math.max(mx,p[1]);});
   return `<div class="plot">${spark(pts,color)}<span class="spk-l" style="top:0">${nf(mx,1)} ${unit}</span><span class="spk-l" style="bottom:0">${nf(mn,1)} ${unit}</span></div>`;
 }
@@ -369,20 +389,54 @@ function renderAlert(){
   el.innerHTML = m;
 }
 
+/* Prisbedömning: timmens plats bland dagens timmar + dagens snitt mot 30-dagarssnittet */
+function prisBedom(pd){
+  if(!pd) return null;
+  const vs = pd.v.filter(v=>v!=null), n = vs.length, cur = pd.v[new Date().getHours()]; if(!n || cur==null) return null;
+  const rank = vs.filter(v=>v<cur-0.05).length+1;
+  let pos;
+  if(rank===1) pos = {txt:"Billigast idag", cls:"good"};
+  else if(rank<=3) pos = {txt:"Bland dagens billigaste", cls:"good"};
+  else if(rank===n) pos = {txt:"Dyrast idag", cls:"bad"};
+  else if(rank>=n-2) pos = {txt:"Bland dagens dyraste", cls:"bad"};
+  else pos = {txt:rank<=n/3?"Billig timme":rank>=2*n/3?"Dyr timme":"Mitt i prisskalan", cls:rank<=n/3?"good":rank>=2*n/3?"bad":"mid"};
+  pos.sub = `Billigare än ${n-rank} av ${n} timmar idag`;
+  let dag = null; const ref = DATA.pris_30d;
+  if(pd.kalla==="Tibber" && ref && isNum(ref.snitt) && ref.snitt>0){
+    const snitt = vs.reduce((a,b)=>a+b,0)/n, pct = (snitt-ref.snitt)/ref.snitt*100, a = Math.abs(Math.round(pct));
+    const t = pct<-15?["Billig dag","good"]:pct<-5?["Billigare än snittet","good"]:pct<=5?["Normal dag","mid"]:pct<=15?["Dyrare än snittet","bad"]:["Dyr dag","bad"];
+    dag = {txt:t[0], cls:t[1], sub:`${a<=2?"i nivå med":a+" % "+(pct<0?"under":"över")} snittet för ${ref.antal<30?ref.antal+" dagar":"30 dagar"} (${nf(ref.snitt)} öre)`};
+  }
+  return {pos:pos, dag:dag};
+}
 function renderEl(){
   const c = $("c-el"), nu = new Date(), pd = prisDag(dKey(nu)), pn = prisNu();
-  const niva = {VERY_CHEAP:["Mycket billigt","good"],CHEAP:["Billigt","good"],NORMAL:["Normalt","mid"],EXPENSIVE:["Dyrt","bad"],VERY_EXPENSIVE:["Mycket dyrt","bad"]}[DATA.pris_niva];
+  const bed = prisBedom(pd);
   let chart = '<div class="sub">Laddar priser…</div>', info = "";
   if(pd){
     const vs = pd.v.filter(v=>v!=null), mn=Math.min(...vs), mx=Math.max(...vs), h=nu.getHours();
     chart = bars(pd.v.map((v,i)=>({v:v, c:klassa(v,mn,mx), l:p2(i)})), {now:h, every:6});
-    info = `Lägst ${nf(mn)} kl ${p2(pd.v.indexOf(mn))} · Högst ${nf(mx)} kl ${p2(pd.v.indexOf(mx))}`;
+    info = (bed&&bed.dag?`<div><span class="tag ${bed.dag.cls}">${bed.dag.txt}</span> ${bed.dag.sub}</div>`:"")+`<div>Lägst ${nf(mn)} kl ${p2(pd.v.indexOf(mn))} · Högst ${nf(mx)} kl ${p2(pd.v.indexOf(mx))}</div>`;
   }
   c.innerHTML = `<h3>${IK.bolt}Elpris${MORE}</h3>
-    <div class="row"><div class="big num">${pn==null?"–":nf(pn)}<small>öre/kWh</small></div>${niva?`<span class="tag ${niva[1]}">${niva[0]}</span>`:""}</div>
+    <div class="row"><div class="big num">${pn==null?"–":nf(pn)}<small>öre/kWh</small></div>${bed&&bed.pos?`<span class="tag ${bed.pos.cls}" title="${esc(bed.pos.sub)}">${bed.pos.txt}</span>`:""}</div>
     <div class="grow" style="margin:.6rem 0 .2rem">${chart}</div><div class="sub">${info}</div>`;
 }
 
+/* Kostnad för idag/vecka/månad (totalt, värmepump, resten) */
+function kostPer(namn){
+  const k = DATA.kostnad && DATA.kostnad[namn]; if(!k) return null;
+  const live = LIVE.t && Date.now()-LIVE.t < 90000;
+  let kr = k.kr, kwh = k.kwh;
+  if(live && isNum(LIVE.kost_idag) && DATA.kostnad.idag){
+    const d = LIVE.kost_idag - DATA.kostnad.idag.kr, dk = isNum(LIVE.forb_idag) ? LIVE.forb_idag - DATA.kostnad.idag.kwh : 0;
+    if(d>0){ kr += d; kwh += Math.max(0,dk); }
+  }
+  const vp = DATA.vp_kostnad && DATA.vp_kostnad[namn];
+  const vpkr = vp ? Math.min(vp.kr, kr) : null, vpkwh = vp ? Math.min(vp.kwh, kwh) : null;
+  return {kr:kr, kwh:kwh, vpkr:vpkr, vpkwh:vpkwh, huskr:vp?kr-vpkr:null, huskwh:vp?kwh-vpkwh:null,
+          delvis: !!(vp && DATA.vp_fran && DATA.vp_fran > k.fran)};
+}
 function renderForb(){
   const c = $("c-forb"); const live = LIVE.t && Date.now()-LIVE.t < 90000;
   let kw = live ? LIVE.forbrukning : null, ref = live ? "just nu" : "";
@@ -390,11 +444,16 @@ function renderForb(){
   const idag = live && isNum(LIVE.forb_idag) ? LIVE.forb_idag : DATA.forb_idag, kost = live && isNum(LIVE.kost_idag) ? LIVE.kost_idag : DATA.kost_idag;
   const stat = live ? `<span class="tag good">● live</span>` : (LIVE_STATUS?`<span class="tag">${esc(LIVE_STATUS)}</span>`:"");
   c.innerHTML = `<h3>${IK.house}Förbrukning${MORE}</h3>
-    <div class="row"><div class="big num">${kw==null?"–":nf(kw,2)}<small>kW ${ref}</small></div></div>
+    <div class="row"><div class="big num">${kw==null?"–":nf(kw,2)}<small>kW ${ref}</small></div><span style="margin-left:auto">${stat}</span></div>
     <div class="grow" style="margin:.5rem 0">${LIVEH.length>1 ? spark(LIVEH,"var(--accent)") : timStaplar()}</div>
-    <div class="row"><span class="num" style="font-size:1.3rem">${nf(idag,1)} <span class="sub">kWh idag</span></span><span class="num" style="font-size:1.3rem">${nf(kost,0)} <span class="sub">kr</span></span><span style="margin-left:auto">${stat}</span></div>`;
+    ${kostRuta(idag, kost)}`;
 }
 
+function kostRuta(idag, kost){
+  const rader = [["idag","Idag"],["vecka","Vecka"],["manad","Månad"]].map(([n,l])=>{ const k = kostPer(n); return k ? [l,k] : null; }).filter(Boolean);
+  if(!rader.length) return `<div class="row"><span class="num" style="font-size:1.3rem">${nf(idag,1)} <span class="sub">kWh idag</span></span><span class="num" style="font-size:1.3rem">${nf(kost,0)} <span class="sub">kr</span></span></div>`;
+  return `<div class="kost">`+rader.map(([l,k])=>`<div><div class="l">${l}</div><div class="v num">${nf(k.kr,0)} <small>kr</small></div><div class="s">${k.vpkr==null?"&nbsp;":`VP ${nf(k.vpkr,0)}${k.delvis?"*":""} · Hus ${nf(k.huskr,0)}`}</div></div>`).join("")+`</div>`;
+}
 function timStaplar(){
   const t = (DATA.forb_timmar||[]).slice(-24); if(!t.length) return '<div class="sub">Samlar data…</div>';
   return `<div class="sub" style="font-size:.75rem;margin-bottom:.2rem">kWh per timme, senaste dygnet</div><div style="height:calc(100% - 1.2rem)">`+bars(t.map(x=>({v:x.kwh,c:"acc",l:x.t.slice(11,13)})),{every:6})+`</div>`;
@@ -439,7 +498,7 @@ function detEl(){
   const nu = new Date(), hoj = nu.getHours(), iD = dKey(nu), iM = dKey(new Date(Date.now()+864e5));
   const a = prisDag(iD), b = prisDag(iM); if(!a) return `<h2>Elpris</h2><div class="sub">Laddar priser…</div>`;
   const alla = a.v.concat(b?b.v:[]).filter(v=>v!=null), mx = Math.max(...alla), mn = Math.min(...alla);
-  const vs = a.v.filter(v=>v!=null), snitt = vs.reduce((x,y)=>x+y,0)/vs.length;
+  const vs = a.v.filter(v=>v!=null), snitt = vs.reduce((x,y)=>x+y,0)/vs.length, bed = prisBedom(a);
   const fram = []; a.v.forEach((v,i)=>{ if(i>=hoj && v!=null) fram.push([v,iD,i]); }); if(b) b.v.forEach((v,i)=>{ if(v!=null) fram.push([v,iM,i]); });
   const bill = fram.slice().sort((x,y)=>x[0]-y[0]).slice(0,4).sort((x,y)=>x[1]===y[1]?x[2]-y[2]:(x[1]<y[1]?-1:1));
   const diag = (p) => bars(p.v.map((v,i)=>({v:v,c:klassa(v,mn,mx),l:p2(i)})), {max:mx, every:3, now:p===a?hoj:-1, past:p===a?hoj:null});
@@ -448,6 +507,7 @@ function detEl(){
     <div class="stat"><div class="l">Snitt idag</div><div class="v num">${nf(snitt)} <small>öre</small></div></div>
     <div class="stat"><div class="l">Lägst idag</div><div class="v num">${nf(Math.min(...vs))} <small>kl ${p2(a.v.indexOf(Math.min(...vs)))}</small></div></div>
     <div class="stat"><div class="l">Högst idag</div><div class="v num">${nf(Math.max(...vs))} <small>kl ${p2(a.v.indexOf(Math.max(...vs)))}</small></div></div></div>
+   ${bed?`<div class="row" style="flex-wrap:wrap;margin:.2rem 0"><span class="tag ${bed.pos.cls}">${bed.pos.txt}</span><span class="sub">${bed.pos.sub}</span>${bed.dag?`<span class="tag ${bed.dag.cls}" style="margin-left:1rem">${bed.dag.txt}</span><span class="sub">${bed.dag.sub}</span>`:""}</div>`:""}
    <h4>Idag</h4><div class="big-chart">${diag(a)}</div>
    <h4>Imorgon</h4>${b?`<div class="big-chart">${diag(b)}</div>`:`<div class="sub">Morgondagens priser publiceras vanligtvis vid 13–14-tiden.</div>`}
    <h4>Billigaste timmarna framåt</h4><div class="row" style="flex-wrap:wrap">${bill.map(x=>`<span class="pill good">${x[1]===iD?"idag":"imorgon"} kl ${p2(x[2])} · ${nf(x[0])} öre</span>`).join("")}</div>`;
@@ -460,11 +520,21 @@ function detForb(){
   const mx = Math.max(0.1, ...a.filter(v=>v!=null), ...g.filter(v=>v!=null));
   const kr = d => t.filter(y=>y.t.slice(0,10)===d).reduce((x,y)=>x+(y.kr||0),0);
   const live = LIVE.t && Date.now()-LIVE.t<90000;
+  const kostTab = (() => {
+    const rader = [["idag","Idag"],["vecka","Denna vecka"],["manad","Denna månad"]].map(([n,l])=>[l,kostPer(n)]).filter(r=>r[1]);
+    if(!rader.length) return "";
+    const c = (kr,kwh) => kr==null ? "–" : `${nf(kr,0)} kr<br><small>${nf(kwh,1)} kWh</small>`;
+    const delvis = rader.some(r=>r[1].delvis);
+    return `<h4>Kostnad</h4><table class="kvt k4"><tr><th></th><th>Totalt</th><th>Värmepump</th><th>Resten av huset</th></tr>`+
+      rader.map(([l,k])=>`<tr><td>${l}</td><td>${c(k.kr,k.kwh)}</td><td>${c(k.vpkr,k.vpkwh)}${k.delvis?"*":""}</td><td>${c(k.huskr,k.huskwh)}</td></tr>`).join("")+`</table>
+      <div class="sub" style="font-size:.8rem;margin-top:.4rem">Totalt kommer från Tibber (timvärden, ca en timme efter). Värmepumpen är en uppskattning från Nibes effekt (mäts var 10:e minut) gånger timpriset${DATA.vp_fran?`, mätt sedan ${DATA.vp_fran}`:""}${delvis?". * Perioden är bara delvis uppmätt":""}. Resten av huset är totalen minus värmepumpen.</div>`;
+  })();
   return `<h2>Förbrukning</h2><div class="sub">${live?"Live från Tibber Pulse":"Timvärden från Tibber (ungefär en timme efter)"}</div>
    <div class="stats"><div class="stat"><div class="l">Just nu</div><div class="v num">${live?nf(LIVE.forbrukning,2):"–"} <small>kW</small></div></div>
     <div class="stat"><div class="l">Idag</div><div class="v num">${nf(live&&isNum(LIVE.forb_idag)?LIVE.forb_idag:DATA.forb_idag,1)} <small>kWh</small></div></div>
     <div class="stat"><div class="l">Kostnad idag</div><div class="v num">${nf(live&&isNum(LIVE.kost_idag)?LIVE.kost_idag:DATA.kost_idag,0)} <small>kr</small></div></div>
     <div class="stat"><div class="l">Igår</div><div class="v num">${nf(sum(g),1)} <small>kWh · ${nf(kr(ig),0)} kr</small></div></div></div>
+   ${kostTab}
    <h4>Idag per timme (kWh)</h4><div class="big-chart">${bars(a.map((v,i)=>({v:v,c:"acc",l:p2(i)})),{max:mx,every:3,now:new Date().getHours()})}</div>
    <h4>Igår per timme (kWh)</h4><div class="mid-chart">${bars(g.map((v,i)=>({v:v,c:"",l:p2(i)})),{max:mx,every:3})}</div>
    <h4>Senaste minuterna (kW, live)</h4><div class="mid-chart chartbox">${LIVEH.length>1?lineBox(LIVEH,"kW"):'<div class="sub">Visas när live-anslutningen är igång.</div>'}</div>`;
@@ -507,21 +577,57 @@ function detVader(){
    <h4>Kommande 24 timmar</h4><div class="hscroll">${h.join("")}</div><h4>Veckan</h4>${dagar}`;
 }
 
+const addDag = (k, n) => { const d = new Date(k+"T12:00:00"); d.setDate(d.getDate()+n); return dKey(d); };
+/* Aktiviteter som dag-intervall. Heldagar med samma titel på rad slås ihop (t.ex. "jobbhelg" lör+sön). */
+function spanList(){
+  const ut = [];
+  (DATA.kalender_handelser||[]).forEach(e=>{
+    if(!synlig({e:e})) return;
+    let sd, ed;
+    if(e.heldag){ sd = new Date(e.start.slice(0,10)+"T12:00:00"); ed = new Date(e.slut.slice(0,10)+"T12:00:00"); ed.setDate(ed.getDate()-1); }
+    else { const a = new Date(e.start), b = new Date(new Date(e.slut).getTime()-1); sd = new Date(a.getFullYear(),a.getMonth(),a.getDate(),12); ed = new Date(b.getFullYear(),b.getMonth(),b.getDate(),12); }
+    if(ed<sd) ed = sd;
+    ut.push({t:(e.titel||"").trim(), k:e.kalla, a:dKey(sd), b:dKey(ed), h:e.heldag});
+  });
+  ut.sort((x,y)=> (x.k+"\u0000"+x.t+"\u0000"+(x.h?0:1)).localeCompare(y.k+"\u0000"+y.t+"\u0000"+(y.h?0:1)) || (x.a<y.a?-1:x.a>y.a?1:0));
+  const m = [];
+  ut.forEach(x=>{
+    const f = m[m.length-1];
+    if(f && x.h && f.h && f.t===x.t && f.k===x.k && x.a <= addDag(f.b,1)){ if(x.b>f.b) f.b = x.b; }
+    else m.push(Object.assign({}, x));
+  });
+  return m;
+}
+const MAXBANAN = 4;
 function detKal(){
   const nu = new Date(), m = KALMAN, ar = m.getFullYear(), mo = m.getMonth();
-  const forst = (new Date(ar,mo,1).getDay()+6)%7, dim = new Date(ar,mo+1,0).getDate();
-  let celler = ["Mån","Tis","Ons","Tors","Fre","Lör","Sön"].map(d=>`<div class="hd">${d}</div>`).join("");
-  for(let i=0;i<forst;i++){ const d=new Date(ar,mo,1-forst+i); celler += mdag(d,true); }
-  for(let d=1; d<=dim; d++) celler += mdag(new Date(ar,mo,d),false);
-  const slut = (forst+dim)%7; if(slut) for(let i=1;i<=7-slut;i++) celler += mdag(new Date(ar,mo+1,i),true);
+  const forst = (new Date(ar,mo,1).getDay()+6)%7, dim = new Date(ar,mo+1,0).getDate(), veckor = Math.ceil((forst+dim)/7);
+  const sp = spanList(), flerdag = sp.filter(x=>x.a!==x.b), enkel = sp.filter(x=>x.a===x.b);
+  const farg = n => kalNamn().length>1 ? kalFarg(n) : "var(--accent)";
+  let rader = "";
+  for(let w=0; w<veckor; w++){
+    const dagar = Array.from({length:7},(_,i)=>new Date(ar,mo,1-forst+w*7+i)), nk = dagar.map(dKey), v0 = nk[0], v6 = nk[6];
+    const segs = flerdag.filter(x=>x.b>=v0 && x.a<=v6).map(x=>({x:x, c0:Math.max(0,nk.indexOf(x.a<v0?v0:x.a)), c1:nk.indexOf(x.b>v6?v6:x.b), s:x.a>=v0, e:x.b<=v6}))
+      .sort((p,q)=>p.c0-q.c0 || (q.c1-q.c0)-(p.c1-p.c0));
+    const banor = [], dotExtra = Array.from({length:7},()=>[]);
+    segs.forEach(sg=>{
+      let l = banor.findIndex(slut=>slut < sg.c0); if(l<0) l = banor.length;
+      if(l>=MAXBANAN){ for(let c=sg.c0;c<=sg.c1;c++) dotExtra[c].push(sg.x.k); return; }
+      banor[l] = sg.c1; sg.l = l;
+    });
+    const L = Math.min(MAXBANAN, Math.max(0, banor.length)), rader_n = L+2;
+    const celler = dagar.map((d,i)=>{
+      const k = nk[i], ut = d.getMonth()!==mo, cal = Array.from(new Set(enkel.filter(x=>x.a===k).map(x=>x.k).concat(dotExtra[i])));
+      return `<button class="mday ${ut?"ut":""} ${k===dKey(nu)?"idag":""} ${k===KALSEL?"sel":""}" style="grid-column:${i+1};grid-row:1 / span ${rader_n}" data-act="kdag:${k}"><span class="n num">${d.getDate()}</span><span class="dots">${cal.slice(0,4).map(n=>`<span class="dot" style="background:${farg(n)}"></span>`).join("")}</span></button>`;
+    }).join("");
+    const bars = segs.filter(sg=>sg.l!=null).map(sg=>`<div class="mbar ${sg.s?"s":""} ${sg.e?"e":""}" style="grid-column:${sg.c0+1} / ${sg.c1+2};grid-row:${sg.l+2};background:${farg(sg.x.k)}">${esc(sg.x.t)}</div>`).join("");
+    rader += `<div class="wk" style="grid-template-rows:1.7rem repeat(${L},1.3rem) 1.3rem">${celler}${bars}</div>`;
+  }
+  const hd = ["Mån","Tis","Ons","Tors","Fre","Lör","Sön"].map(d=>`<div class="hd">${d}</div>`).join("");
   const sel = KALSEL ? new Date(KALSEL+"T12:00:00") : nu, lista = (EVMAP[KALSEL]||[]).filter(synlig).sort((a,b)=>(a.e.heldag?0:1)-(b.e.heldag?0:1)||a.s-b.s);
   return `<h2>Kalender</h2>${chipsHtml()}<div class="mhead"><button class="nav" data-act="kmanad:-1">‹</button><div class="mn">${m.toLocaleDateString("sv-SE",{month:"long",year:"numeric"})}</div><button class="nav" data-act="kmanad:1">›</button><button class="chip" data-act="kidag">Idag</button></div>
-   <div class="mgrid">${celler}</div>
+   <div class="mgrid" style="margin-bottom:.2rem">${hd}</div>${rader}
    <h4>${cap(sel.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"}))}</h4>${lista.length?lista.map(x=>evRad(x,KALSEL,new Date(0))).join(""):'<div class="empty">Inget inbokat</div>'}`;
-}
-function mdag(d, ut){
-  const k = dKey(d), ev = (EVMAP[k]||[]).filter(synlig), farg = Array.from(new Set(ev.map(x=>x.e.kalla)));
-  return `<button class="mday ${ut?"ut":""} ${k===dKey(new Date())?"idag":""} ${k===KALSEL?"sel":""}" data-act="kdag:${k}"><span class="n num">${d.getDate()}</span><span class="dots">${farg.slice(0,4).map(n=>`<span class="dot" style="background:${kalNamn().length>1?kalFarg(n):"var(--accent)"}"></span>`).join("")}</span></button>`;
 }
 
 function detLunch(){
@@ -549,31 +655,48 @@ function bytTema(){
 }
 
 /* ================= VILOLÄGE ================= */
-let senastTryck = Date.now(), viloPa = false, bildIx = 0, bildSkift = 0;
+let senastTryck = Date.now(), viloPa = false, bildIx = 0, bildAkt = 0, bildSkift = 0, BILDER = [], BILDKEY = "";
 function updateVilo(){
   const idle = Date.now()-senastTryck, nattL = TEMA_NU==="natt";
   const ska = !DET && ((nattL && idle>30000) || (!nattL && idle>CONFIG.viloMin*60000));
   const v = $("vilo");
   if(ska){
-    const n = new Date(), nasta = nastaHandelse();
+    const n = new Date();
     $("vclock").textContent = hhmm(n);
     $("vdate").textContent = cap(n.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"}));
     const ute = WX && WX.current ? `<span><b>${Math.round(WX.current.temperature_2m)}°</b> ute</span>` : "";
     const pr = prisNu(); const el = pr!=null ? `<span><b>${nf(pr)}</b> öre/kWh</span>` : "";
-    $("vinfo").innerHTML = ute + el + (nasta?`<span>${esc(nasta)}</span>`:"");
-    if(!nattL && CONFIG.bilder.length && Date.now()-bildSkift>20000){ bildSkift = Date.now(); visaBild(); }
-    v.classList.toggle("foto", !nattL && CONFIG.bilder.length>0);
+    $("vinfo").innerHTML = ute + el;
+    const ag = viloAgenda(n); $("vagenda").innerHTML = ag; v.classList.toggle("agenda", !!ag);
+    if(!nattL && BILDER.length && Date.now()-bildSkift>20000){ bildSkift = Date.now(); visaBild(); }
+    v.classList.toggle("foto", !nattL && bildAkt>0);
   }
   v.classList.toggle("on", ska); viloPa = ska;
 }
 function visaBild(){
-  const a = $(bildIx%2?"bg2":"bg1"), b = $(bildIx%2?"bg1":"bg2");
-  a.style.backgroundImage = `url("${CONFIG.bilder[bildIx%CONFIG.bilder.length]}")`; a.classList.add("on"); b.classList.remove("on"); bildIx++;
+  if(!BILDER.length) return;
+  const url = BILDER[bildIx%BILDER.length]; bildIx++;
+  const im = new Image();
+  im.onload = ()=>{ const a = $(bildAkt%2?"bg2":"bg1"), b = $(bildAkt%2?"bg1":"bg2"); a.style.backgroundImage = `url("${url}")`; a.classList.add("on"); b.classList.remove("on"); bildAkt++; };
+  im.onerror = ()=>{ bildSkift = 0; };
+  im.src = url;
 }
-function nastaHandelse(){
-  const nu = new Date(); let best = null;
-  Object.keys(EVMAP).sort().slice(0,10).forEach(k=>EVMAP[k].filter(synlig).forEach(x=>{ if(x.s>nu && !x.e.heldag && (!best || x.s<best.s)) best = x; }));
-  return best ? hhmm(best.s)+" "+best.e.titel : "";
+function uppdateraBilder(){
+  const l = CONFIG.bilder.concat(DATA.bilder||[]), nyckel = l.join("|");
+  if(nyckel===BILDKEY) return;
+  BILDKEY = nyckel; BILDER = l.slice();
+  for(let i=BILDER.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [BILDER[i],BILDER[j]] = [BILDER[j],BILDER[i]]; }
+  bildIx = 0;
+}
+/* Dagens hela agenda till vilolaget (är dagen slut visas imorgon) */
+function viloAgenda(nu){
+  const sortera = l => l.filter(synlig).sort((a,b)=>(a.e.heldag?0:1)-(b.e.heldag?0:1)||a.s-b.s);
+  let k = dKey(nu), rubrik = "Idag", lista = sortera(EVMAP[k]||[]);
+  if(!lista.some(x=>x.en>nu)){ k = dKey(new Date(nu.getFullYear(),nu.getMonth(),nu.getDate()+1)); rubrik = "Imorgon"; lista = sortera(EVMAP[k]||[]); }
+  if(!lista.length) return "";
+  if(lista.length>7 && rubrik==="Idag") lista = lista.filter(x=>x.en>nu);
+  const mer = Math.max(0, lista.length-7);
+  return `<h5>${rubrik}</h5>`+lista.slice(0,7).map(x=>`<div class="va ${rubrik==="Idag"&&x.en<=nu?"gar":""} ${rubrik==="Idag"&&!x.e.heldag&&x.s<=nu&&nu<x.en?"pagar":""}"><span class="num">${evTid(x,k)}</span><span>${esc(x.e.titel)}</span></div>`).join("")+(mer?`<div class="va mer">+ ${mer} till</div>`:"");
 }
 
 /* ================= LIVE FRÅN TIBBER PULSE (direkt mot plattan) ================= */

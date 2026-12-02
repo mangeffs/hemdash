@@ -95,3 +95,12 @@ eller är fel. En frånluftspump har inte alla givare som en bergvärmepump.
   Nycklarna syns inte, och kalender-ID:n ligger i en hemlighet, inte i koden.
 - Gamla värden behålls om Nibe eller Solis inte svarar. Överst i "Hemmet" syns när datan senast uppdaterades.
 - Kom ihåg att skapa nya nycklar om en nyckel någon gång hamnar öppet, till exempel i chatten.
+
+
+## Nytt: kostnad, prisbedömning, månadsvy, skärmsläckare med agenda, bilder
+
+- **Kostnad** (startsidans Förbrukning-ruta + detaljvyn): idag, denna vecka (från måndag) och denna månad från Tibbers timdata. Värmepumpens del är en uppskattning (Nibes effekt var 10:e minut x timpris) och räknas från första körningen med den nya koden. Resten av huset = totalen minus värmepumpen. En stjärna (*) betyder att perioden bara är delvis uppmätt.
+- **Elpris**: texten visar timmens plats bland dagens timmar ("Billigast idag", "Bland dagens dyraste" osv) och dagens snitt mot snittet för de senaste 30 dagarna (hämtas från Tibber, kräver ingen egen historik).
+- **Kalendern (månadsvyn)**: aktiviteter över flera dagar visas som sammanhängande fält. Heldagar med samma titel dag efter dag slås ihop. Prickar visas bara för endagsaktiviteter.
+- **Skärmsläckaren** visar dagens hela agenda bredvid klockan (är dagen slut visas imorgon).
+- **Familjebilder**: lägg Drive-mappens länk som ny secret `DRIVE_MAPP` (Settings > Secrets and variables > Actions) och lägg till raden `DRIVE_MAPP: ${{ secrets.DRIVE_MAPP }}` under `env:` i `.github/workflows/update.yml` (se `update-workflow.yml`). Mappen måste vara delad som "Alla med länken kan visa". Bilderna slumpas och visas på skärmsläckaren dagtid.
