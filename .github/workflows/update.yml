@@ -43,6 +43,7 @@ jobs:
           SOLIS_KEY_SECRET: ${{ secrets.SOLIS_KEY_SECRET }}
           TIBBER_TOKEN: ${{ secrets.TIBBER_TOKEN }}
           ICAL_URL: ${{ secrets.ICAL_URL }}
+          DRIVE_MAPP: ${{ secrets.DRIVE_MAPP }}
         run: python fetch_data.py
 
       - name: Bygg sidan
