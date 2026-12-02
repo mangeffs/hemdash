@@ -145,6 +145,7 @@ svg.spark { width:100%; height:100%; display:block; overflow:visible; }
 .kost .l { font-size:.66rem; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; }
 .kost .v { font-size:1.3rem; line-height:1.15; } .kost .v small { font-size:.75rem; color:var(--dim); }
 .kost .s { font-size:.68rem; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.chip.on { background:var(--accent); color:#fff; }
 .kvt.k4 th { font-weight:400; color:var(--dim); font-size:.8rem; text-align:right; padding-bottom:.3rem; }
 .kvt.k4 td { text-align:right; } .kvt.k4 td:first-child, .kvt.k4 th:first-child { text-align:left; }
 .kvt.k4 small { color:var(--dim); }
@@ -488,7 +489,7 @@ let DET = null, KALMAN = null, KALSEL = null;
 function openDet(n){ DET = n; if(n==="kal"){ const d=new Date(); KALMAN = new Date(d.getFullYear(), d.getMonth(), 1); KALSEL = dKey(d); } $("modal").classList.add("on"); renderDetalj(); $("sheet").scrollTop = 0; }
 function closeDet(){ DET = null; $("modal").classList.remove("on"); }
 function renderDetalj(){
-  const f = {el:detEl, forb:detForb, vp:detVp, sol:detSol, vader:detVader, kal:detKal, lunch:detLunch}[DET]; if(!f) return;
+  const f = {hist:detHist, el:detEl, forb:detForb, vp:detVp, sol:detSol, vader:detVader, kal:detKal, lunch:detLunch}[DET]; if(!f) return;
   const s = $("sheet"), top = s.scrollTop;
   s.innerHTML = `<button class="x" data-act="close" aria-label="Stäng">✕</button>` + f();
   s.scrollTop = top;
@@ -502,7 +503,7 @@ function detEl(){
   const fram = []; a.v.forEach((v,i)=>{ if(i>=hoj && v!=null) fram.push([v,iD,i]); }); if(b) b.v.forEach((v,i)=>{ if(v!=null) fram.push([v,iM,i]); });
   const bill = fram.slice().sort((x,y)=>x[0]-y[0]).slice(0,4).sort((x,y)=>x[1]===y[1]?x[2]-y[2]:(x[1]<y[1]?-1:1));
   const diag = (p) => bars(p.v.map((v,i)=>({v:v,c:klassa(v,mn,mx),l:p2(i)})), {max:mx, every:3, now:p===a?hoj:-1, past:p===a?hoj:null});
-  return `<h2>Elpris</h2><div class="sub">${a.kalla==="Tibber"?"Ert pris hos Tibber, inklusive skatt och moms":"Spotpris för "+CONFIG.elomrade+", exklusive skatt, moms och nätavgift"}</div>
+  return `<h2>Elpris</h2><div class="row"><div class="sub">${a.kalla==="Tibber"?"Ert pris hos Tibber, inklusive skatt och moms":"Spotpris för "+CONFIG.elomrade+", exklusive skatt, moms och nätavgift"}</div><button class="chip" style="margin-left:auto" data-act="hist:pris">Prishistorik ›</button></div>
    <div class="stats"><div class="stat"><div class="l">Nu</div><div class="v num">${nf(prisNu())} <small>öre</small></div></div>
     <div class="stat"><div class="l">Snitt idag</div><div class="v num">${nf(snitt)} <small>öre</small></div></div>
     <div class="stat"><div class="l">Lägst idag</div><div class="v num">${nf(Math.min(...vs))} <small>kl ${p2(a.v.indexOf(Math.min(...vs)))}</small></div></div>
@@ -511,6 +512,56 @@ function detEl(){
    <h4>Idag</h4><div class="big-chart">${diag(a)}</div>
    <h4>Imorgon</h4>${b?`<div class="big-chart">${diag(b)}</div>`:`<div class="sub">Morgondagens priser publiceras vanligtvis vid 13–14-tiden.</div>`}
    <h4>Billigaste timmarna framåt</h4><div class="row" style="flex-wrap:wrap">${bill.map(x=>`<span class="pill good">${x[1]===iD?"idag":"imorgon"} kl ${p2(x[2])} · ${nf(x[0])} öre</span>`).join("")}</div>`;
+}
+
+/* ================= HISTORIK (Tibber: dag / månad / år) ================= */
+let HV = "manad", HM = "kr";
+const MAN3 = ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"];
+function detHist(){
+  const H = DATA.hist_el;
+  if(!H || !(H.manad||[]).length) return `<h2>Historik</h2><div class="sub">Historiken hämtas från Tibber och visas efter nästa uppdatering (inom några minuter).</div>`;
+  const pris = r => r[1]>0 ? r[2]/r[1]*100 : null;
+  const val = r => HM==="kr" ? r[2] : HM==="kwh" ? r[1] : pris(r);
+  const enhet = {kr:"kr", kwh:"kWh", pris:"öre/kWh"}[HM];
+  const ar0 = String(new Date().getFullYear());
+  let rader = (HV==="dag" ? H.dag : HV==="ar" ? H.ar : H.manad) || [];
+  rader = HV==="dag" ? rader.slice(-60) : HV==="manad" ? rader.slice(-24) : rader;
+  const lab = r => HV==="dag" ? r[0].slice(8) : HV==="manad" ? MAN3[+r[0].slice(5,7)-1] : r[0];
+  const mx = Math.max(0.0001, ...rader.map(r=>val(r)||0));
+  const chart = rader.length ? bars(rader.map(r=>({v:val(r), c:r[0].slice(0,4)===ar0?"acc":"", l:lab(r)})), {max:mx, every:HV==="dag"?5:1, now:rader.length-1}) : '<div class="sub">Ingen data.</div>';
+  const chip = (act, txt, on) => `<button class="chip ${on?"on":""}" data-act="${act}">${txt}</button>`;
+  const man = H.manad || [], mapM = {}; man.forEach(r=>mapM[r[0]] = r);
+  const sum = l => [l.reduce((a,r)=>a+r[1],0), l.reduce((a,r)=>a+r[2],0)];
+  const sen12 = sum(man.slice(-12)), iar = sum(man.filter(r=>r[0].slice(0,4)===ar0));
+  const fm = man.length>1 ? man[man.length-2] : null;   // senaste hela månaden
+  const fmF = fm ? mapM[(+fm[0].slice(0,4)-1)+fm[0].slice(4)] : null;
+  const dpct = (a,b) => (b && b>0) ? Math.round((a-b)/b*100) : null;
+  const dtxt = x => x==null ? "" : ` <small>${x>0?"+":""}${x} % mot året innan</small>`;
+  const stat = (l,v,u,extra) => `<div class="stat"><div class="l">${l}</div><div class="v num">${v} <small>${u}</small></div>${extra||""}</div>`;
+  const stats = `<div class="stats">`+
+    stat("Hittills i år", nf(iar[1],0), "kr", `<div class="sub" style="font-size:.78rem">${nf(iar[0],0)} kWh</div>`)+
+    stat("Senaste 12 månaderna", nf(sen12[1],0), "kr", `<div class="sub" style="font-size:.78rem">${nf(sen12[0],0)} kWh</div>`)+
+    (fm ? stat("Förra månaden ("+MAN3[+fm[0].slice(5,7)-1]+")", nf(fm[2],0), "kr", `<div class="sub" style="font-size:.78rem">${nf(fm[1],0)} kWh${fmF?dtxt(dpct(fm[2],fmF[2])):""}</div>`) : "")+
+    stat("Snittpris senaste 12 mån", sen12[0]>0?nf(sen12[1]/sen12[0]*100,0):"–", "öre/kWh")+`</div>`;
+  let tabell;
+  if(HV==="dag"){
+    const d = (H.dag||[]).slice(-14).reverse();
+    tabell = `<table class="kvt k4"><tr><th>Dag</th><th>Förbrukning</th><th>Kostnad</th><th>Snittpris</th></tr>`+d.map(r=>{ const dt = new Date(r[0]+"T12:00:00"); return `<tr><td>${cap(dt.toLocaleDateString("sv-SE",{weekday:"short",day:"numeric",month:"short"}))}</td><td>${nf(r[1],1)} kWh</td><td>${nf(r[2],0)} kr</td><td>${nf(pris(r),0)} öre</td></tr>`; }).join("")+`</table>`;
+  } else {
+    const m = (HV==="ar" ? (H.ar||[]) : man.slice(-12).reverse());
+    tabell = `<table class="kvt k4"><tr><th>${HV==="ar"?"År":"Månad"}</th><th>Förbrukning</th><th>Kostnad</th><th>Snittpris</th><th>Mot året innan</th></tr>`+m.map(r=>{
+      const f = HV==="ar" ? (H.ar||[]).find(x=>+x[0]===+r[0]-1) : mapM[(+r[0].slice(0,4)-1)+r[0].slice(4)];
+      const dp = f ? dpct(r[2], f[2]) : null;
+      const namn = HV==="ar" ? r[0] : cap(MAN3[+r[0].slice(5,7)-1])+" "+r[0].slice(0,4);
+      return `<tr><td>${namn}</td><td>${nf(r[1],0)} kWh</td><td>${nf(r[2],0)} kr</td><td>${nf(pris(r),0)} öre</td><td>${dp==null?"–":(dp>0?"+":"")+dp+" %"}</td></tr>`;
+    }).join("")+`</table>`;
+  }
+  return `<h2>Historik</h2><div class="sub">Förbrukning och kostnad från Tibber, samma data som i appen</div>
+   <div class="row" style="flex-wrap:wrap;margin:.5rem 0">${chip("hv:dag","Dag",HV==="dag")}${chip("hv:manad","Månad",HV==="manad")}${chip("hv:ar","År",HV==="ar")}<span style="width:1.5rem"></span>${chip("hm:kr","Kostnad",HM==="kr")}${chip("hm:kwh","Förbrukning",HM==="kwh")}${chip("hm:pris","Snittpris",HM==="pris")}</div>
+   ${stats}
+   <h4>${{kr:"Kostnad",kwh:"Förbrukning",pris:"Snittpris"}[HM]} (${enhet}) per ${{dag:"dag, senaste 60 dagarna",manad:"månad, senaste 24 månaderna",ar:"år"}[HV]}</h4><div class="big-chart">${chart}</div>
+   ${HV==="manad"?'<div class="sub" style="font-size:.78rem">Blå staplar är innevarande år. Sista stapeln är pågående period.</div>':""}
+   <h4>${HV==="dag"?"Senaste två veckorna":HV==="ar"?"Per år":"Senaste 12 månaderna"}</h4>${tabell}`;
 }
 
 function detForb(){
@@ -529,7 +580,7 @@ function detForb(){
       rader.map(([l,k])=>`<tr><td>${l}</td><td>${c(k.kr,k.kwh)}</td><td>${c(k.vpkr,k.vpkwh)}${k.delvis?"*":""}</td><td>${c(k.huskr,k.huskwh)}</td></tr>`).join("")+`</table>
       <div class="sub" style="font-size:.8rem;margin-top:.4rem">Totalt kommer från Tibber (timvärden, ca en timme efter). Värmepumpen är en uppskattning från Nibes effekt (mäts var 10:e minut) gånger timpriset${DATA.vp_fran?`, mätt sedan ${DATA.vp_fran}`:""}${delvis?". * Perioden är bara delvis uppmätt":""}. Resten av huset är totalen minus värmepumpen.</div>`;
   })();
-  return `<h2>Förbrukning</h2><div class="sub">${live?"Live från Tibber Pulse":"Timvärden från Tibber (ungefär en timme efter)"}</div>
+  return `<h2>Förbrukning</h2><div class="row"><div class="sub">${live?"Live från Tibber Pulse":"Timvärden från Tibber (ungefär en timme efter)"}</div><button class="chip" style="margin-left:auto" data-act="hist:kr">Historik ›</button></div>
    <div class="stats"><div class="stat"><div class="l">Just nu</div><div class="v num">${live?nf(LIVE.forbrukning,2):"–"} <small>kW</small></div></div>
     <div class="stat"><div class="l">Idag</div><div class="v num">${nf(live&&isNum(LIVE.forb_idag)?LIVE.forb_idag:DATA.forb_idag,1)} <small>kWh</small></div></div>
     <div class="stat"><div class="l">Kostnad idag</div><div class="v num">${nf(live&&isNum(LIVE.kost_idag)?LIVE.kost_idag:DATA.kost_idag,0)} <small>kr</small></div></div>
@@ -751,6 +802,9 @@ document.addEventListener("click", e=>{
   else if(a==="chip"){ e.stopPropagation(); const n = kalNamn()[+arg]; AV[n] = !AV[n]; try{ localStorage.setItem("kal_av", JSON.stringify(AV)); }catch(x){} renderAll(); }
   else if(a==="kmanad"){ KALMAN = new Date(KALMAN.getFullYear(), KALMAN.getMonth()+(+arg), 1); renderDetalj(); }
   else if(a==="kidag"){ const d=new Date(); KALMAN = new Date(d.getFullYear(), d.getMonth(), 1); KALSEL = dKey(d); renderDetalj(); }
+  else if(a==="hist"){ HM = arg; openDet("hist"); }
+  else if(a==="hv"){ HV = arg; renderDetalj(); }
+  else if(a==="hm"){ HM = arg; renderDetalj(); }
   else if(a==="kdag"){ KALSEL = arg; renderDetalj(); }
   if(a!=="close" && !(a==="open")) e.stopPropagation();
 }, true);

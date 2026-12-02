@@ -104,3 +104,5 @@ eller är fel. En frånluftspump har inte alla givare som en bergvärmepump.
 - **Kalendern (månadsvyn)**: aktiviteter över flera dagar visas som sammanhängande fält. Heldagar med samma titel dag efter dag slås ihop. Prickar visas bara för endagsaktiviteter.
 - **Skärmsläckaren** visar dagens hela agenda bredvid klockan (är dagen slut visas imorgon).
 - **Familjebilder**: lägg Drive-mappens länk som ny secret `DRIVE_MAPP` (Settings > Secrets and variables > Actions) och lägg till raden `DRIVE_MAPP: ${{ secrets.DRIVE_MAPP }}` under `env:` i `.github/workflows/update.yml` (se `update-workflow.yml`). Mappen måste vara delad som "Alla med länken kan visa". Bilderna slumpas och visas på skärmsläckaren dagtid.
+
+- **Historik**: klicka på Förbrukning (knappen "Historik") eller Elpris ("Prishistorik") för dag/månad/år-diagram över kostnad, förbrukning och snittpris, med jämförelse mot samma månad året innan. Data kommer från Tibbers API (hämtas var 3:e timme). Värmepumpens delkostnad finns bara från det att den började sparas.

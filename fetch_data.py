@@ -210,6 +210,36 @@ def tibber():
     return out
 
 
+# ---------------- Tibber: långtidshistorik (dag/månad/år) ----------------
+def tibber_historik():
+    url = os.environ.get("TIBBER_URL", "https://api.tibber.com/v1-beta/gql")
+    hdr = {"Authorization": "Bearer " + os.environ["TIBBER_TOKEN"], "Content-Type": "application/json"}
+
+    def fraga(upplosning, antal):
+        q = ("{ viewer { homes { id features { realTimeConsumptionEnabled } consumption(resolution: %s, last: %d) "
+             "{ nodes { from consumption cost } } } } }" % (upplosning, antal))
+        j = http(url, data=json.dumps({"query": q}).encode(), headers=hdr, timeout=40)
+        if j.get("errors"):
+            raise RuntimeError(str(j["errors"][0].get("message")))
+        homes = j["data"]["viewer"]["homes"]
+        h = next((x for x in homes if (x.get("features") or {}).get("realTimeConsumptionEnabled")), homes[0])
+        ut = []
+        for n in ((h.get("consumption") or {}).get("nodes")) or []:
+            if n.get("consumption") is not None:
+                ut.append([str(n["from"]), round(n["consumption"], 2), round(n.get("cost") or 0, 2)])
+        return ut
+
+    out = {}
+    for namn, upp, antal, klipp in (("dag", "DAILY", 120, 10), ("manad", "MONTHLY", 60, 7), ("ar", "ANNUAL", 10, 4)):
+        try:
+            out[namn] = [[r[0][:klipp], r[1], r[2]] for r in fraga(upp, antal)]
+        except Exception as e:
+            print(f"  Historik {namn}: misslyckades ({type(e).__name__}: {e})")
+    if not out.get("manad"):
+        raise RuntimeError("ingen historik kunde hämtas")
+    return {"hist_el": out}
+
+
 # ---------------- Kalender (iCal) ----------------
 def kalla_lista():
     """ICAL_URL: en eller flera rader. Format: 'Namn=https://...ics' eller bara 'https://...ics'."""
@@ -394,6 +424,7 @@ def main():
         ("Nibe", ("MYUPLINK_CLIENT_ID", "MYUPLINK_CLIENT_SECRET"), nibe),
         ("Solis", ("SOLIS_KEY_ID", "SOLIS_KEY_SECRET"), solis),
         ("Tibber", ("TIBBER_TOKEN",), tibber),
+        ("Historik", ("TIBBER_TOKEN",), tibber_historik),
         ("Kalender", ("ICAL_URL",), kalender),
         ("Matsedel", (), matsedel),
         ("Bilder", ("DRIVE_MAPP",), drive_bilder),
@@ -401,6 +432,13 @@ def main():
         if not all(os.environ.get(k) for k in needs):
             print(f"{name}: nycklar saknas, hoppar över")
             continue
+        if name == "Historik":  # ändras sällan: hämta högst var 3:e timme
+            try:
+                if time.time() - datetime.fromisoformat(data["historik_ok"]).timestamp() < 3 * 3600 and data.get("hist_el"):
+                    print("Historik: färsk, hoppar över")
+                    continue
+            except Exception:
+                pass
         try:
             res = fn()
             prishour = res.pop("_prishour", None) or prishour
