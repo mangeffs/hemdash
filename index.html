@@ -520,20 +520,25 @@ const MAN3 = ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov",
 function detHist(){
   const H = DATA.hist_el;
   if(!H || !(H.manad||[]).length) return `<h2>Historik</h2><div class="sub">Historiken hämtas från Tibber och visas efter nästa uppdatering (inom några minuter).</div>`;
+  const man = H.manad || [];
   const pris = r => r[1]>0 ? r[2]/r[1]*100 : null;
   const val = r => HM==="kr" ? r[2] : HM==="kwh" ? r[1] : pris(r);
   const enhet = {kr:"kr", kwh:"kWh", pris:"öre/kWh"}[HM];
   const ar0 = String(new Date().getFullYear());
-  let rader = (HV==="dag" ? H.dag : HV==="ar" ? H.ar : H.manad) || [];
+  const arRader = (() => { const m = {}; (H.ar||[]).forEach(r=>m[r[0]] = r.slice());
+    const sm = {}; man.forEach(r=>{ const y = r[0].slice(0,4); if(!m[y]){ sm[y] = sm[y]||[y,0,0]; sm[y][1] += r[1]; sm[y][2] += r[2]; } });
+    Object.keys(sm).forEach(y=>m[y] = sm[y]); return Object.keys(m).sort().map(y=>m[y]); })();
+  let rader = (HV==="dag" ? H.dag : HV==="ar" ? arRader : H.manad) || [];
   rader = HV==="dag" ? rader.slice(-60) : HV==="manad" ? rader.slice(-24) : rader;
   const lab = r => HV==="dag" ? r[0].slice(8) : HV==="manad" ? MAN3[+r[0].slice(5,7)-1] : r[0];
   const mx = Math.max(0.0001, ...rader.map(r=>val(r)||0));
   const chart = rader.length ? bars(rader.map(r=>({v:val(r), c:r[0].slice(0,4)===ar0?"acc":"", l:lab(r)})), {max:mx, every:HV==="dag"?5:1, now:rader.length-1}) : '<div class="sub">Ingen data.</div>';
   const chip = (act, txt, on) => `<button class="chip ${on?"on":""}" data-act="${act}">${txt}</button>`;
-  const man = H.manad || [], mapM = {}; man.forEach(r=>mapM[r[0]] = r);
+  const mapM = {}; man.forEach(r=>mapM[r[0]] = r);
   const sum = l => [l.reduce((a,r)=>a+r[1],0), l.reduce((a,r)=>a+r[2],0)];
   const sen12 = sum(man.slice(-12)), iar = sum(man.filter(r=>r[0].slice(0,4)===ar0));
-  const fm = man.length>1 ? man[man.length-2] : null;   // senaste hela månaden
+  const nuM = dKey(new Date()).slice(0,7);
+  const fm = man.length ? (man[man.length-1][0]===nuM ? (man.length>1 ? man[man.length-2] : null) : man[man.length-1]) : null;   // senaste hela månaden
   const fmF = fm ? mapM[(+fm[0].slice(0,4)-1)+fm[0].slice(4)] : null;
   const dpct = (a,b) => (b && b>0) ? Math.round((a-b)/b*100) : null;
   const dtxt = x => x==null ? "" : ` <small>${x>0?"+":""}${x} % mot året innan</small>`;
@@ -548,9 +553,9 @@ function detHist(){
     const d = (H.dag||[]).slice(-14).reverse();
     tabell = `<table class="kvt k4"><tr><th>Dag</th><th>Förbrukning</th><th>Kostnad</th><th>Snittpris</th></tr>`+d.map(r=>{ const dt = new Date(r[0]+"T12:00:00"); return `<tr><td>${cap(dt.toLocaleDateString("sv-SE",{weekday:"short",day:"numeric",month:"short"}))}</td><td>${nf(r[1],1)} kWh</td><td>${nf(r[2],0)} kr</td><td>${nf(pris(r),0)} öre</td></tr>`; }).join("")+`</table>`;
   } else {
-    const m = (HV==="ar" ? (H.ar||[]) : man.slice(-12).reverse());
+    const m = (HV==="ar" ? arRader.slice().reverse() : man.slice(-12).reverse());
     tabell = `<table class="kvt k4"><tr><th>${HV==="ar"?"År":"Månad"}</th><th>Förbrukning</th><th>Kostnad</th><th>Snittpris</th><th>Mot året innan</th></tr>`+m.map(r=>{
-      const f = HV==="ar" ? (H.ar||[]).find(x=>+x[0]===+r[0]-1) : mapM[(+r[0].slice(0,4)-1)+r[0].slice(4)];
+      const f = HV==="ar" ? arRader.find(x=>+x[0]===+r[0]-1) : mapM[(+r[0].slice(0,4)-1)+r[0].slice(4)];
       const dp = f ? dpct(r[2], f[2]) : null;
       const namn = HV==="ar" ? r[0] : cap(MAN3[+r[0].slice(5,7)-1])+" "+r[0].slice(0,4);
       return `<tr><td>${namn}</td><td>${nf(r[1],0)} kWh</td><td>${nf(r[2],0)} kr</td><td>${nf(pris(r),0)} öre</td><td>${dp==null?"–":(dp>0?"+":"")+dp+" %"}</td></tr>`;

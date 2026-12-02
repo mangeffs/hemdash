@@ -215,24 +215,35 @@ def tibber_historik():
     url = os.environ.get("TIBBER_URL", "https://api.tibber.com/v1-beta/gql")
     hdr = {"Authorization": "Bearer " + os.environ["TIBBER_TOKEN"], "Content-Type": "application/json"}
 
-    def fraga(upplosning, antal):
-        q = ("{ viewer { homes { id features { realTimeConsumptionEnabled } consumption(resolution: %s, last: %d) "
-             "{ nodes { from consumption cost } } } } }" % (upplosning, antal))
+    def sida(upplosning, antal, fore):
+        pek = (', before: "%s"' % fore) if fore else ""
+        q = ("{ viewer { homes { id features { realTimeConsumptionEnabled } consumption(resolution: %s, last: %d%s) "
+             "{ pageInfo { startCursor hasPreviousPage } nodes { from consumption cost } } } } }" % (upplosning, antal, pek))
         j = http(url, data=json.dumps({"query": q}).encode(), headers=hdr, timeout=40)
         if j.get("errors"):
             raise RuntimeError(str(j["errors"][0].get("message")))
         homes = j["data"]["viewer"]["homes"]
         h = next((x for x in homes if (x.get("features") or {}).get("realTimeConsumptionEnabled")), homes[0])
-        ut = []
-        for n in ((h.get("consumption") or {}).get("nodes")) or []:
-            if n.get("consumption") is not None:
-                ut.append([str(n["from"]), round(n["consumption"], 2), round(n.get("cost") or 0, 2)])
-        return ut
+        c = h.get("consumption") or {}
+        pi = c.get("pageInfo") or {}
+        ut = [[str(n["from"]), round(n["consumption"], 2), round(n.get("cost") or 0, 2)]
+              for n in (c.get("nodes") or []) if n.get("consumption") is not None]
+        return ut, (pi.get("startCursor") if pi.get("hasPreviousPage") else None)
+
+    def fraga(upplosning, antal, max_sidor):
+        alla, fore = {}, None
+        for _ in range(max_sidor):
+            ut, fore = sida(upplosning, antal, fore)
+            for r in ut:
+                alla[r[0]] = r
+            if not fore or not ut:
+                break
+        return [alla[k] for k in sorted(alla)]
 
     out = {}
-    for namn, upp, antal, klipp in (("dag", "DAILY", 120, 10), ("manad", "MONTHLY", 60, 7), ("ar", "ANNUAL", 10, 4)):
+    for namn, upp, antal, sidor, klipp in (("dag", "DAILY", 100, 4, 10), ("manad", "MONTHLY", 24, 3, 7), ("ar", "ANNUAL", 10, 1, 4)):
         try:
-            out[namn] = [[r[0][:klipp], r[1], r[2]] for r in fraga(upp, antal)]
+            out[namn] = [[r[0][:klipp], r[1], r[2]] for r in fraga(upp, antal, sidor)]
         except Exception as e:
             print(f"  Historik {namn}: misslyckades ({type(e).__name__}: {e})")
     if not out.get("manad"):
