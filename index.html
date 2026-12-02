@@ -3,212 +3,582 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Hem</title>
 <style>
-  :root { --bg:#0f1419; --card:#1a222c; --text:#e8eef5; --dim:#8a98a8; --accent:#4cc9f0; --good:#4ade80; --mid:#fbbf24; --bad:#f87171; }
-  * { box-sizing:border-box; margin:0; }
-  html,body { height:100%; background:var(--bg); color:var(--text); font-family:system-ui,Roboto,sans-serif; overflow:hidden; }
-  .grid { display:grid; height:100%; padding:12px; gap:12px; grid-template-columns:1.1fr 1fr; grid-template-rows:auto 1fr 1fr; }
-  .card { background:var(--card); border-radius:16px; padding:16px 20px; overflow:hidden; min-height:0; }
-  h2 { font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-bottom:8px; }
-  #head { grid-column:1/3; display:flex; justify-content:space-between; align-items:baseline; }
-  #clock { font-size:64px; font-weight:300; }
-  #date { font-size:24px; color:var(--dim); text-transform:capitalize; }
-  #cal { grid-row:2/4; overflow:auto; }
-  .dag { margin-top:12px; font-size:14px; font-weight:600; color:var(--accent); text-transform:capitalize; }
-  .ev { display:flex; gap:14px; padding:7px 0; border-bottom:1px solid #26313e; font-size:19px; }
-  .ev .t { color:var(--dim); min-width:96px; font-variant-numeric:tabular-nums; }
-  .ev.pagar .t { color:var(--good); }
-  .calmsg { color:var(--dim); font-size:16px; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 4px; }
-  .chip { border:1px solid #3a4756; background:transparent; color:var(--text); border-radius:20px; padding:6px 14px; font-size:15px; cursor:pointer; display:flex; align-items:center; gap:8px; }
-  .chip.av { opacity:.4; }
-  .pr { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; }
-  .ev .pr { margin-top:9px; }
-  #weather .now { display:flex; align-items:center; gap:16px; }
-  #weather .big { font-size:56px; font-weight:300; }
-  #weather .ico { font-size:56px; }
-  #weather .sub { color:var(--dim); font-size:16px; }
-  .days { display:flex; justify-content:space-between; margin-top:10px; text-align:center; font-size:15px; }
-  .days div { flex:1; } .days .i { font-size:26px; } .days .d { color:var(--dim); }
-  .price .row { display:flex; align-items:baseline; gap:12px; }
-  .price .big { font-size:44px; font-weight:300; }
-  .price .sub { color:var(--dim); font-size:15px; }
-  #bars { display:flex; align-items:flex-end; gap:2px; height:70px; margin-top:8px; }
-  #bars div { flex:1; border-radius:2px 2px 0 0; min-height:2px; }
-  #bars div.cur { outline:2px solid #fff; }
-  .tiles { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; }
-  #hstatus { text-transform:none; letter-spacing:0; font-weight:400; }
-  .tile { background:#222d3a; border-radius:12px; padding:10px 12px; }
-  .tile .l { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
-  .tile .v { font-size:28px; font-weight:300; margin-top:4px; }
-  .tile .v small { font-size:14px; color:var(--dim); }
-  .tile.na .v { color:#4a5868; }
-  @media (max-width:800px){ .tiles{grid-template-columns:repeat(3,1fr)}  .grid{grid-template-columns:1fr;grid-template-rows:auto;overflow:auto} #head{grid-column:1} #cal{grid-row:auto;height:420px} body,html{overflow:auto} }
+/* ===== Teman: dag (ljust), kväll (mörkt), natt (nästan svart) ===== */
+body[data-tema="dag"]   { --bg:#e6ecf2; --card:#ffffff; --card2:#f1f5f9; --text:#14202b; --dim:#5f7184; --accent:#0a7bbd; --good:#16a34a; --mid:#d98a00; --bad:#dc2626; --line:#d6dfe8; --base:#c9d5e0; --shadow:0 1px 4px rgba(20,32,43,.14); }
+body[data-tema="kvall"] { --bg:#0b131b; --card:#151f2a; --card2:#1d2937; --text:#e9eff5; --dim:#8394a6; --accent:#4cc9f0; --good:#4ade80; --mid:#fbbf24; --bad:#f87171; --line:#26333f; --base:#2c3b4a; --shadow:none; }
+body[data-tema="natt"]  { --bg:#000; --card:#080a0c; --card2:#0d1114; --text:#a58557; --dim:#6a553a; --accent:#a58557; --good:#6f946f; --mid:#a58557; --bad:#a05a52; --line:#161a1e; --base:#1b2126; --shadow:none; }
+
+* { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; background:var(--bg); color:var(--text); font-family:Roboto,system-ui,sans-serif; overflow:hidden; user-select:none; -webkit-user-select:none; }
+body { font-size:1rem; transition:background .8s, color .8s; }
+button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+.num { font-variant-numeric:tabular-nums; }
+
+#app { display:flex; flex-direction:column; height:100%; padding:.7rem; gap:.7rem; }
+
+/* ===== Topp ===== */
+#top { display:flex; align-items:center; gap:1.4rem; padding:0 .4rem; height:5.6rem; flex:none; }
+#clock { font-size:4.8rem; font-weight:300; line-height:1; letter-spacing:-.02em; }
+#datebox { display:flex; flex-direction:column; gap:.15rem; }
+#date { font-size:1.35rem; }
+#week { font-size:.95rem; color:var(--dim); }
+#alert { flex:1; display:flex; justify-content:center; min-width:0; }
+.pill { display:inline-flex; align-items:center; gap:.5rem; border-radius:2rem; padding:.55rem 1.1rem; font-size:1.05rem; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.pill.good { background:rgba(74,222,128,.16); color:var(--good); }
+.pill.bad  { background:rgba(248,113,113,.18); color:var(--bad); }
+.pill.mid  { background:rgba(251,191,36,.18); color:var(--mid); }
+body[data-tema="dag"] .pill.good { background:#dcf5e5; } body[data-tema="dag"] .pill.bad { background:#fde3e3; } body[data-tema="dag"] .pill.mid { background:#fdf0d2; }
+#wx { display:flex; align-items:center; gap:.7rem; cursor:pointer; padding:.3rem .6rem; border-radius:1rem; }
+#wx .ico { font-size:2.6rem; line-height:1; }
+#wx .t { font-size:2.4rem; font-weight:300; line-height:1; }
+#wx .s { font-size:.9rem; color:var(--dim); line-height:1.25; }
+#temabtn { width:3.2rem; height:3.2rem; border-radius:50%; background:var(--card); box-shadow:var(--shadow); font-size:1.35rem; display:flex; align-items:center; justify-content:center; flex:none; }
+
+/* ===== Rutnät ===== */
+#grid { flex:1; min-height:0; display:grid; gap:.7rem; grid-template-columns:repeat(12,1fr); grid-template-rows:1fr 1fr; }
+.card { background:var(--card); border-radius:1.3rem; padding:.95rem 1.15rem; min-height:0; overflow:hidden; box-shadow:var(--shadow); display:flex; flex-direction:column; position:relative; cursor:pointer; transition:background .8s; }
+.card:active { filter:brightness(.96); }
+.card h3 { font-size:.8rem; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); display:flex; align-items:center; gap:.45rem; margin-bottom:.35rem; flex:none; }
+.card h3 svg { width:1.1rem; height:1.1rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.card h3 .more { margin-left:auto; font-size:1.2rem; letter-spacing:0; }
+#c-kal   { grid-column:1/5;  grid-row:1/3; }
+#c-el    { grid-column:5/9;  grid-row:1; }
+#c-forb  { grid-column:9/13; grid-row:1; }
+#c-vp    { grid-column:5/9;  grid-row:2; }
+#c-sidan { grid-column:9/13; grid-row:2; display:grid; grid-template-rows:1fr 1fr; gap:.7rem; background:none; box-shadow:none; padding:0; overflow:visible; cursor:default; }
+#c-sidan .card { min-height:0; }
+
+.big { font-size:3.3rem; font-weight:300; line-height:1; }
+.big small { font-size:1.15rem; color:var(--dim); font-weight:400; margin-left:.3rem; }
+.sub { color:var(--dim); font-size:.95rem; }
+.row { display:flex; align-items:baseline; gap:.8rem; }
+.grow { flex:1; min-height:0; }
+.tag { font-size:.8rem; font-weight:600; border-radius:1rem; padding:.18rem .65rem; background:var(--card2); color:var(--dim); }
+.tag.good { color:var(--good); } .tag.bad { color:var(--bad); } .tag.mid { color:var(--mid); }
+.dot { display:inline-block; width:.62rem; height:.62rem; border-radius:50%; flex:none; }
+
+/* ===== Stapeldiagram och kurvor ===== */
+.bars { display:flex; align-items:flex-end; gap:2px; height:100%; }
+.bars .bc { flex:1; height:100%; display:flex; align-items:flex-end; }
+.bars .bar { width:100%; border-radius:3px 3px 0 0; background:var(--base); min-height:2px; }
+.bars .bar.good { background:var(--good); } .bars .bar.mid { background:var(--mid); } .bars .bar.bad { background:var(--bad); }
+.bars .bar.acc { background:var(--accent); }
+.bars .bar.now { box-shadow:0 0 0 2px var(--text); }
+.bars .bar.nul { min-height:0; box-shadow:none; }
+.bars .bar.past { opacity:.45; }
+.blab { display:flex; gap:2px; margin-top:.25rem; height:1rem; flex:none; }
+.blab span { flex:1; text-align:center; font-size:.72rem; color:var(--dim); white-space:nowrap; overflow:visible; }
+.chartbox { display:flex; flex-direction:column; min-height:0; }
+.chartbox .plot { flex:1; min-height:0; position:relative; }
+svg.spark { width:100%; height:100%; display:block; overflow:visible; }
+.spk-l { position:absolute; right:0; font-size:.7rem; color:var(--dim); }
+
+/* ===== Kalender ===== */
+.chips { display:flex; flex-wrap:wrap; gap:.4rem; margin:.1rem 0 .3rem; }
+.chip { border:1px solid var(--line); border-radius:2rem; padding:.3rem .8rem; font-size:.88rem; display:flex; align-items:center; gap:.4rem; min-height:2.2rem; }
+.chip.av { opacity:.4; }
+#agenda { flex:1; overflow:hidden; min-height:0; -webkit-mask-image:linear-gradient(to bottom,#000 90%,transparent); mask-image:linear-gradient(to bottom,#000 90%,transparent); }
+.dag { margin:.55rem 0 .15rem; font-size:.85rem; font-weight:700; color:var(--accent); letter-spacing:.02em; }
+.ev { display:flex; gap:.7rem; align-items:flex-start; padding:.38rem 0; border-bottom:1px solid var(--line); font-size:1.05rem; line-height:1.25; }
+.ev .t { color:var(--dim); min-width:5.4rem; font-size:.95rem; padding-top:.05rem; }
+.ev .dot { margin-top:.45rem; }
+.ev.pagar .t { color:var(--good); font-weight:600; }
+.ev.pagar { background:linear-gradient(90deg, rgba(74,222,128,.10), transparent); }
+.empty { color:var(--dim); font-size:1rem; padding:.6rem 0; }
+
+/* ===== Mini-rutor (värmepump) ===== */
+.minis { display:grid; grid-template-columns:1fr 1fr; gap:.55rem; flex:1; min-height:0; }
+.mini { background:var(--card2); border-radius:.9rem; padding:.55rem .75rem; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+.mini .l { font-size:.75rem; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+.mini .v { font-size:1.9rem; font-weight:300; line-height:1.1; }
+.mini .v small { font-size:.9rem; color:var(--dim); }
+.mini .sp { flex:1; min-height:1rem; margin-top:.2rem; }
+
+/* ===== Lunch / sol ===== */
+.lunch { font-size:1.35rem; line-height:1.25; margin-top:.15rem; }
+.solbig { color:var(--mid); }
+
+/* ===== Detaljvy ===== */
+#modal { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; z-index:30; }
+#modal.on { display:block; }
+.sheet { position:absolute; inset:3.5% 4.5%; background:var(--card); border-radius:1.6rem; padding:1.4rem 1.7rem; overflow:auto; box-shadow:0 10px 40px rgba(0,0,0,.4); -webkit-overflow-scrolling:touch; }
+.sheet .x { position:absolute; top:.8rem; right:1rem; width:3.4rem; height:3.4rem; border-radius:50%; background:var(--card2); font-size:1.5rem; z-index:2; }
+.sheet h2 { font-size:1.7rem; font-weight:400; margin-bottom:.2rem; }
+.sheet h4 { font-size:.82rem; letter-spacing:.09em; text-transform:uppercase; color:var(--dim); margin:1.1rem 0 .45rem; font-weight:600; }
+.cols { display:grid; grid-template-columns:1fr 1fr; gap:1.6rem; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:.6rem; margin:.6rem 0; }
+.stat { background:var(--card2); border-radius:.9rem; padding:.6rem .8rem; }
+.stat .l { font-size:.75rem; color:var(--dim); text-transform:uppercase; letter-spacing:.05em; }
+.stat .v { font-size:1.6rem; font-weight:300; }
+.stat .v small { font-size:.85rem; color:var(--dim); }
+.big-chart { height:11rem; }
+.mid-chart { height:7.5rem; }
+.kvt { width:100%; border-collapse:collapse; font-size:1.02rem; }
+.kvt td { padding:.4rem 0; border-bottom:1px solid var(--line); }
+.kvt td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+.kvt td:first-child { color:var(--dim); }
+.hscroll { display:flex; gap:.5rem; overflow-x:auto; padding-bottom:.4rem; -webkit-overflow-scrolling:touch; }
+.hcell { flex:none; width:5.2rem; text-align:center; background:var(--card2); border-radius:.9rem; padding:.55rem .2rem; }
+.hcell .h { font-size:.85rem; color:var(--dim); } .hcell .i { font-size:1.7rem; } .hcell .tt { font-size:1.15rem; } .hcell .p { font-size:.78rem; color:var(--accent); min-height:1rem; }
+.drow { display:flex; align-items:center; gap:1rem; padding:.45rem 0; border-bottom:1px solid var(--line); font-size:1.1rem; }
+.drow .dn { width:7.5rem; } .drow .di { font-size:1.6rem; width:2.2rem; } .drow .dt { margin-left:auto; font-variant-numeric:tabular-nums; }
+.mhead { display:flex; align-items:center; gap:1rem; margin:.3rem 0 .6rem; }
+.mhead .mn { font-size:1.4rem; text-transform:capitalize; min-width:11rem; text-align:center; }
+.nav { width:3.2rem; height:3.2rem; border-radius:50%; background:var(--card2); font-size:1.4rem; }
+.mgrid { display:grid; grid-template-columns:repeat(7,1fr); gap:.3rem; }
+.mgrid .hd { text-align:center; font-size:.8rem; color:var(--dim); padding:.2rem 0; }
+.mday { min-height:3.6rem; border-radius:.7rem; background:var(--card2); padding:.3rem .45rem; display:flex; flex-direction:column; align-items:flex-start; gap:.2rem; }
+.mday.ut { opacity:.35; } .mday.idag { box-shadow:inset 0 0 0 2px var(--accent); } .mday.sel { background:var(--accent); color:#fff; }
+.mday .n { font-size:1rem; } .mday .dots { display:flex; gap:.18rem; flex-wrap:wrap; }
+.mday .dots .dot { width:.5rem; height:.5rem; }
+.lunchrow { display:flex; gap:1.2rem; padding:.7rem .9rem; border-radius:.9rem; margin-bottom:.35rem; background:var(--card2); font-size:1.2rem; }
+.lunchrow.idag { box-shadow:inset 0 0 0 2px var(--good); }
+.lunchrow b { min-width:10rem; font-weight:500; color:var(--dim); }
+
+/* ===== Vilolage ===== */
+#vilo { position:fixed; inset:0; z-index:40; background:var(--bg); display:none; align-items:center; justify-content:center; flex-direction:column; gap:1.2rem; text-align:center; overflow:hidden; }
+#vilo.on { display:flex; }
+.bg { position:absolute; inset:0; background-size:cover; background-position:center; opacity:0; transition:opacity 2s; }
+.bg.on { opacity:1; }
+#vilo .shade { position:absolute; inset:0; background:radial-gradient(ellipse at center, rgba(0,0,0,.35), rgba(0,0,0,.65)); display:none; }
+#vilo.foto .shade { display:block; }
+#vilo .in { position:relative; z-index:2; display:flex; flex-direction:column; align-items:center; gap:1rem; }
+#vclock { font-size:12rem; font-weight:200; line-height:1; letter-spacing:-.03em; }
+#vdate { font-size:2rem; color:var(--dim); }
+#vinfo { font-size:1.5rem; color:var(--dim); display:flex; gap:2.2rem; flex-wrap:wrap; justify-content:center; }
+#vinfo b { color:var(--text); font-weight:400; }
+#vilo.foto #vclock, #vilo.foto #vdate, #vilo.foto #vinfo, #vilo.foto #vinfo b { color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.6); }
+body[data-tema="natt"] #vclock { font-size:10rem; }
+@media (orientation:portrait) {
+  html,body { overflow:auto; } #app { height:auto; min-height:100%; }
+  #top { flex-wrap:wrap; height:auto; } #alert { order:9; flex-basis:100%; }
+  #grid { grid-template-columns:1fr 1fr; grid-template-rows:none; grid-auto-rows:minmax(15rem,auto); }
+  #c-kal { grid-column:1/3; grid-row:auto; min-height:24rem; } #c-el,#c-forb,#c-vp,#c-sidan { grid-column:auto; grid-row:auto; }
+  #c-sidan { grid-column:1/3; grid-template-rows:none; grid-template-columns:1fr 1fr; }
+  .sheet { inset:2%; } .cols { grid-template-columns:1fr; } .stats { grid-template-columns:1fr 1fr; }
+  #vclock { font-size:8rem; }
+}
 </style>
 </head>
-<body>
-<div class="grid">
-  <div id="head" class="card">
-    <div id="clock">--:--</div>
-    <div id="date"></div>
+<body data-tema="kvall">
+<div id="app">
+  <div id="top">
+    <div id="clock" class="num">--:--</div>
+    <div id="datebox"><div id="date"></div><div id="week"></div></div>
+    <div id="alert"></div>
+    <div id="wx" data-act="open:vader"><div class="ico" id="wxi"></div><div class="t num" id="wxt"></div><div class="s" id="wxs"></div></div>
+    <button id="temabtn" data-act="tema" aria-label="Byt tema">🌓</button>
   </div>
 
-  <div id="cal" class="card"></div>
-
-  <div id="weather" class="card">
-    <h2 id="wtitle">Väder</h2>
-    <div class="now"><div class="ico" id="wico"></div><div class="big" id="wtemp"></div><div class="sub" id="wsub"></div></div>
-    <div class="days" id="wdays"></div>
+  <div id="grid">
+    <div class="card" id="c-kal"   data-act="open:kal"></div>
+    <div class="card" id="c-el"    data-act="open:el"></div>
+    <div class="card" id="c-forb"  data-act="open:forb"></div>
+    <div class="card" id="c-vp"    data-act="open:vp"></div>
+    <div id="c-sidan">
+      <div class="card" id="c-lunch" data-act="open:lunch"></div>
+      <div class="card" id="c-sol"   data-act="open:sol"></div>
+    </div>
   </div>
+</div>
 
-  <div class="card price">
-    <h2>Elpris SE3 · idag</h2>
-    <div class="row"><div class="big" id="pnow">–</div><div class="sub" id="psub"></div></div>
-    <div id="bars"></div>
-  </div>
+<div id="modal" data-act="close"><div class="sheet" id="sheet"></div></div>
 
-  <div class="card" style="grid-column:1/3">
-    <h2><span id="htitle">Hemmet</span> <span id="hstatus"></span></h2>
-    <div class="tiles" id="tiles"></div>
-  </div>
+<div id="vilo" data-act="vaken">
+  <div class="bg" id="bg1"></div><div class="bg" id="bg2"></div><div class="shade"></div>
+  <div class="in"><div id="vclock" class="num"></div><div id="vdate"></div><div id="vinfo"></div></div>
 </div>
 
 <script>
 /* ================= INSTÄLLNINGAR ================= */
 const CONFIG = {
-  plats: "Norrtälje", lat: 59.76, lon: 18.70,        // ändra till er ort
+  plats: "Norrtälje", lat: 59.76, lon: 18.70,   // ändra till er ort
   elomrade: "SE3",
-  // Google Kalender: klistra in kalender-ID:n (Inställningar för kalendern > "Kalender-ID").
-  // Kalendern måste vara delad/publik, eller så är surfplattan inloggad på Google i webbläsaren.
-  kalenderIds: [],   // t.ex. ["familj@gmail.com", "xxxx@group.calendar.google.com"]
-  // Hemdata läses från data.json bredvid denna fil (se README)
+  natt: { fran: 22, till: 6 },                   // klockslag då nattläget gäller
+  viloMin: 5,                                    // minuter utan tryck innan vilolaget (klocka/bilder)
+  bilder: [],                                    // adresser till bilder för vilolaget (valfritt)
 };
 /* ================================================== */
 
 const $ = id => document.getElementById(id);
-const DAGAR = ["sön","mån","tis","ons","tors","fre","lör"];
+const esc = s => String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const p2 = x => String(x).padStart(2,"0");
+const nf = (v, d=0) => (typeof v === "number" ? v.toLocaleString("sv-SE",{minimumFractionDigits:d, maximumFractionDigits:d}) : "–");
+const isNum = v => typeof v === "number" && isFinite(v);
+const dKey = d => d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+const cap = x => x ? x.charAt(0).toUpperCase()+x.slice(1) : x;
+const hhmm = t => p2(t.getHours())+":"+p2(t.getMinutes());
+const DAGK = ["sön","mån","tis","ons","tors","fre","lör"];
+const FARGER = ["#4cc9f0","#f472b6","#fbbf24","#a78bfa","#4ade80","#fb923c"];
 
-function tick(){
-  const n = new Date();
-  $("clock").textContent = n.toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"});
-  $("date").textContent = n.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"}) + " · v" + isoWeek(n);
-}
-function isoWeek(d){ d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=d.getUTCDay()||7; d.setUTCDate(d.getUTCDate()+4-day); const y=new Date(Date.UTC(d.getUTCFullYear(),0,1)); return Math.ceil(((d-y)/864e5+1)/7); }
+/* ---- Storlek: allt mäts i rem, skalas mot 1200x750 ---- */
+function skala(){ const st = innerHeight>innerWidth; document.documentElement.style.fontSize = (16*(st ? innerWidth/800 : Math.min(innerWidth/1200, innerHeight/750))) + "px"; }
+addEventListener("resize", skala); skala();
 
-/* ---- Kalender (data från iCal via data.json) ---- */
-const FARGER = ["#4cc9f0","#f9a8d4","#fbbf24","#a78bfa","#4ade80","#fb923c"];
-let KD = null, AV = {};
+/* ---- Ikoner ---- */
+const IK = {
+  cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  house:'<svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h14V10"/></svg>',
+  heat:'<svg viewBox="0 0 24 24"><path d="M12 3c1 4-3 5-3 9a3 3 0 0 0 6 0c0-2-1-3-1-4 3 2 5 4 5 7a7 7 0 0 1-14 0c0-5 4-7 7-12z"/></svg>',
+  sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>',
+  fork:'<svg viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8M5 3v8M17 3c-2 2-3 5-3 8h3v10"/></svg>'
+};
+const MORE = '<span class="more">›</span>';
+
+/* ================= DATA ================= */
+let DATA = {}, LIVE = {}, LIVEH = [], LIVE_STATUS = "", WX = null, SPOT = {}, AV = {}, EVMAP = {};
 try{ AV = JSON.parse(localStorage.getItem("kal_av")||"{}"); }catch(e){}
-async function kalender(){
-  try{ KD = await (await fetch("data.json?"+Date.now())).json(); }catch(e){ KD = KD || {}; }
-  ritaKalender();
-}
-function vaxla(namn){
-  AV[namn] = !AV[namn];
-  try{ localStorage.setItem("kal_av", JSON.stringify(AV)); }catch(e){}
-  ritaKalender();
-}
-function ritaKalender(){
-  const c = $("cal"), d = KD || {};
-  if(!d.kalender_ok){ c.innerHTML = '<h2>Kalender</h2><div class="calmsg">Ingen kalenderdata än. Lägg in hemligheten ICAL_URL.</div>'; return; }
-  const kal = d.kalendrar || [], farg = n => FARGER[Math.max(0,kal.indexOf(n)) % FARGER.length];
-  const nu = new Date(), idag0 = new Date(nu.getFullYear(),nu.getMonth(),nu.getDate()), p2 = x=>String(x).padStart(2,"0");
-  const dt = (s,heldag)=> new Date(heldag ? s.slice(0,10)+"T00:00:00" : s);
-  const hhmm = t=> p2(t.getHours())+":"+p2(t.getMinutes());
-  const grupper = {};
-  (d.kalender_handelser||[]).forEach(e=>{
-    if(AV[e.kalla]) return;                                      // dold kalender
-    const s = dt(e.start,e.heldag), en = dt(e.slut,e.heldag);
-    if(en <= nu) return;                                         // redan slut
-    const dag = s < idag0 ? idag0 : new Date(s.getFullYear(),s.getMonth(),s.getDate());
-    const k = dag.getTime();
-    (grupper[k] = grupper[k] || {dag:dag, ev:[]}).ev.push({s:s,en:en,e:e});
-  });
-  const keys = Object.keys(grupper).sort((a,b)=>a-b);
-  const chips = kal.length>1 ? '<div class="chips">'+kal.map((n,i)=>'<button class="chip'+(AV[n]?' av':'')+'" data-k="'+i+'"><span class="pr" style="background:'+farg(n)+'"></span>'+esc(n)+'</button>').join("")+'</div>' : '';
-  const lista = !keys.length ? '<div class="calmsg">Inget inbokat de närmaste dagarna.</div>' : keys.map(k=>{
-    const g = grupper[k], diff = Math.round((g.dag-idag0)/864e5);
-    const rubrik = diff==0?"Idag":diff==1?"Imorgon":g.dag.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"short"});
-    return '<div class="dag">'+rubrik+'</div>' + g.ev.map(x=>{
-      const t = x.e.heldag ? "Heldag" : hhmm(x.s)+"–"+hhmm(x.en);
-      const pagar = !x.e.heldag && x.s <= nu && nu < x.en;
-      return '<div class="ev'+(pagar?' pagar':'')+'">'+(kal.length>1?'<span class="pr" style="background:'+farg(x.e.kalla)+'"></span>':'')+'<div class="t">'+t+'</div><div>'+esc(x.e.titel)+'</div></div>';
-    }).join("");
-  }).join("");
-  c.innerHTML = '<h2>Kalender</h2>'+chips+lista;
-  c.querySelectorAll(".chip").forEach(b=>b.onclick=()=>vaxla(kal[b.getAttribute("data-k")]));
-}
-function esc(s){ return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
 
-/* ---- Väder (Open-Meteo, ingen nyckel) ---- */
-const WMO = c => c==0?["☀️","Klart"]:c<=2?["🌤️","Mest klart"]:c==3?["☁️","Mulet"]:c<=48?["🌫️","Dimma"]:c<=57?["🌦️","Duggregn"]:c<=67?["🌧️","Regn"]:c<=77?["🌨️","Snö"]:c<=82?["🌦️","Skurar"]:c<=86?["🌨️","Snöbyar"]:["⛈️","Åska"];
-async function vader(){
-  try{
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=6`;
-    const j = await (await fetch(u)).json();
-    const [ico,txt] = WMO(j.current.weather_code);
-    $("wtitle").textContent = "Väder · " + CONFIG.plats;
-    $("wico").textContent = ico;
-    $("wtemp").textContent = Math.round(j.current.temperature_2m)+"°";
-    $("wsub").innerHTML = `${txt}<br>Känns som ${Math.round(j.current.apparent_temperature)}° · ${Math.round(j.current.wind_speed_10m)} m/s`;
-    $("wdays").innerHTML = j.daily.time.slice(1).map((t,i)=>{
-      const k=i+1, d=new Date(t);
-      return `<div><div class="d">${DAGAR[d.getDay()]}</div><div class="i">${WMO(j.daily.weather_code[k])[0]}</div><div>${Math.round(j.daily.temperature_2m_max[k])}° <span class="d">${Math.round(j.daily.temperature_2m_min[k])}°</span></div></div>`;
-    }).join("");
-  }catch(e){ $("wsub").textContent="Kunde inte hämta väder"; }
-}
-
-/* ---- Elpris (elprisetjustnu.se, ingen nyckel) ---- */
-async function elpris(){
-  try{
-    const n=new Date(), p=x=>String(x).padStart(2,"0");
-    const u=`https://www.elprisetjustnu.se/api/v1/prices/${n.getFullYear()}/${p(n.getMonth()+1)}-${p(n.getDate())}_${CONFIG.elomrade}.json`;
-    const rows = await (await fetch(u)).json();
-    // medel per timme (stöd för både 60- och 15-minutersintervall), öre/kWh
-    const h = Array.from({length:24},()=>[]);
-    rows.forEach(r=>h[new Date(r.time_start).getHours()].push(r.SEK_per_kWh*100));
-    const avg = h.map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null);
-    const vals = avg.filter(v=>v!==null);
-    const min=Math.min(...vals), max=Math.max(...vals), nu=n.getHours();
-    const col = v => v<=min+(max-min)*0.33?"var(--good)":v<=min+(max-min)*0.66?"var(--mid)":"var(--bad)";
-    const top = Math.max(max,1);
-    $("bars").innerHTML = avg.map((v,i)=>v===null?"<div></div>":`<div class="${i==nu?"cur":""}" style="height:${Math.max(3,Math.max(v,0)/top*100)}%;background:${col(v)}" title="${i}:00 ${v.toFixed(0)} öre"></div>`).join("");
-    $("pnow").innerHTML = `${avg[nu].toFixed(0)} <small style="font-size:18px;color:var(--dim)">öre/kWh</small>`;
-    const bil = avg.indexOf(min);
-    $("psub").innerHTML = `Lägst ${min.toFixed(0)} kl ${p(bil)} · Högst ${max.toFixed(0)}<br>Exkl. moms, skatt och nätavgift`;
-  }catch(e){ $("psub").textContent="Elpris ej tillgängligt"; }
-}
-
-/* ---- Hemdata: data.json (jobbet) + live från Tibber Pulse (direkt mot plattan) ---- */
-const TILES = [
-  ["sol_nu","Solproduktion nu","kW"],["sol_idag","Sol idag","kWh"],["forbrukning","Förbrukning nu","kW"],
-  ["forb_idag","Förbrukning idag","kWh"],["kost_idag","Kostnad idag","kr"],["pris_nu","Elpris nu, inkl. skatt","öre"],
-  ["inne","Inomhus","°C"],["ute_varme","Ute","°C"],["framledning","Framledning","°C"],
-  ["varmvatten","Varmvatten","°C"],["franluft","Frånluft","°C"],["vp_effekt","Värmepump effekt","kW"]
-];
-let DATA = {}, LIVE = {}, LIVE_STATUS = "";
-const fmtN = v => typeof v==="number" ? v.toLocaleString("sv-SE",{maximumFractionDigits:2}) : v;
-function renderTiles(){
-  if(LIVE.t && Date.now()-LIVE.t > 90000){ delete LIVE.forbrukning; }       // gammalt värde, visa inte
-  const d = DATA;
-  if(d.uppdaterad){ const m=Math.round((Date.now()-new Date(d.uppdaterad))/60000); $("htitle").textContent = "Hemmet · uppdaterad " + (m<1?"nyss":m<60?m+" min sedan":Math.round(m/60)+" tim sedan"); }
-  $("hstatus").textContent = LIVE_STATUS ? "· Tibber live: " + LIVE_STATUS : "";
-  $("tiles").innerHTML = TILES.map(([k,l,u])=>{
-    const v = (LIVE[k]!==undefined && LIVE[k]!==null) ? LIVE[k] : d[k], ok = v!==undefined && v!==null;
-    return `<div class="tile ${ok?"":"na"}"><div class="l">${l}</div><div class="v">${ok?fmtN(v):"–"} <small>${ok?u:""}</small></div></div>`;
-  }).join("");
-}
-async function hem(){
+async function hamtaData(){
   try{ DATA = await (await fetch("data.json?"+Date.now())).json(); }catch(e){}
-  renderTiles();
+  byggKalender();
+  renderAll();
   if(!liveStartad){ liveStartad = true; startaLive(); }
 }
 
-/* Tibber Pulse: nyckeln skrivs aldrig i koden. Ange den en gång på plattan via adressen
-   https://.../hemdash/#tibber=DIN_TOKEN . Den sparas i webbläsaren och tas bort ur adressfältet. */
+const WMO = c => c==0?["☀️","Klart"]:c<=2?["🌤️","Mest klart"]:c==3?["☁️","Mulet"]:c<=48?["🌫️","Dimma"]:c<=57?["🌦️","Duggregn"]:c<=67?["🌧️","Regn"]:c<=77?["🌨️","Snö"]:c<=82?["🌦️","Skurar"]:c<=86?["🌨️","Snöbyar"]:["⛈️","Åska"];
+async function hamtaVader(){
+  try{
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${CONFIG.lat}&longitude=${CONFIG.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset,wind_speed_10m_max&timezone=Europe%2FStockholm&wind_speed_unit=ms&forecast_days=7`;
+    WX = await (await fetch(u)).json();
+    renderAll();
+  }catch(e){}
+}
+
+async function hamtaSpot(){
+  const n = new Date(), m = new Date(Date.now()+864e5);
+  for(const [k,d] of [["idag",n],["imorgon",m]]){
+    try{
+      const r = await fetch(`https://www.elprisetjustnu.se/api/v1/prices/${d.getFullYear()}/${p2(d.getMonth()+1)}-${p2(d.getDate())}_${CONFIG.elomrade}.json`);
+      SPOT[dKey(d)] = r.ok ? await r.json() : null;
+    }catch(e){ SPOT[dKey(d)] = null; }
+  }
+  renderAll();
+}
+
+/* ---- Elpris per timme (öre/kWh) för ett datum ---- */
+function prisDag(datum){
+  const h = Array.from({length:24},()=>[]);
+  let kalla = null;
+  const tib = [].concat(DATA.pris_idag||[], DATA.pris_imorgon||[]).filter(x=>x.t && x.t.slice(0,10)===datum);
+  if(tib.length){ tib.forEach(x=>h[+x.t.slice(11,13)].push(x.v)); kalla = "Tibber"; }
+  else if(SPOT[datum]){ SPOT[datum].forEach(r=>h[+r.time_start.slice(11,13)].push(r.SEK_per_kWh*100)); kalla = "spot"; }
+  if(!kalla) return null;
+  return {kalla:kalla, v:h.map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null)};
+}
+function klassa(v, min, max){ if(v==null) return ""; const t=(v-min)/Math.max(0.0001,max-min); return t<.34?"good":t<.67?"mid":"bad"; }
+function prisNu(){
+  if(isNum(DATA.pris_nu)) return DATA.pris_nu;
+  const pd = prisDag(dKey(new Date())); const v = pd && pd.v[new Date().getHours()];
+  return v==null ? null : v;
+}
+
+/* ---- Små diagramhjälpare ---- */
+function spark(pts, color){
+  if(!pts || pts.length<2) return '<div class="sub" style="font-size:.75rem">samlar data…</div>';
+  const t0=pts[0][0], t1=pts[pts.length-1][0]; let mn=Infinity,mx=-Infinity; pts.forEach(p=>{mn=Math.min(mn,p[1]);mx=Math.max(mx,p[1]);});
+  if(mx-mn<0.001){ mx+=1; mn-=1; }
+  const W=200,H=60, d = pts.map((p,i)=>(i?"L":"M")+((p[0]-t0)/Math.max(1,t1-t0)*W).toFixed(1)+" "+(H-4-(p[1]-mn)/(mx-mn)*(H-8)).toFixed(1)).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="${color||"var(--accent)"}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function lineBox(pts, unit, color){
+  if(!pts || pts.length<2) return '<div class="sub">Samlar historik – kurvan fylls på var 10:e minut.</div>';
+  let mn=Infinity,mx=-Infinity; pts.forEach(p=>{mn=Math.min(mn,p[1]);mx=Math.max(mx,p[1]);});
+  return `<div class="plot">${spark(pts,color)}<span class="spk-l" style="top:0">${nf(mx,1)} ${unit}</span><span class="spk-l" style="bottom:0">${nf(mn,1)} ${unit}</span></div>`;
+}
+function bars(items, opt){
+  opt = opt||{}; const mx = opt.max || Math.max(0.0001, ...items.map(i=>i.v||0));
+  const n = opt.now==null ? -1 : opt.now, every = opt.every||3;
+  return `<div class="chartbox" style="height:100%"><div class="plot"><div class="bars">`+
+    items.map((it,i)=>`<div class="bc"><div class="bar ${it.v==null?"nul":(it.c||"")} ${i===n?"now":""} ${opt.past!=null&&i<opt.past?"past":""}" style="height:${it.v==null?0:Math.max(2,Math.max(it.v,0)/mx*100)}%"></div></div>`).join("")+
+    `</div></div><div class="blab">`+items.map((it,i)=>`<span>${i%every===0?(it.l!=null?it.l:i):""}</span>`).join("")+`</div></div>`;
+}
+const hist = k => (DATA.hist && DATA.hist[k]) || [];
+const colorFor = {ute_varme:"var(--accent)", framledning:"var(--bad)", varmvatten:"var(--mid)", inne:"var(--good)", vp_effekt:"var(--accent)"};
+
+/* ================= KALENDER ================= */
+function byggKalender(){
+  EVMAP = {};
+  (DATA.kalender_handelser||[]).forEach(e=>{
+    const s = new Date(e.heldag ? e.start.slice(0,10)+"T00:00:00" : e.start), en = new Date(e.heldag ? e.slut.slice(0,10)+"T00:00:00" : e.slut);
+    let d = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+    const slutDag = new Date(en.getTime()-1);
+    for(let i=0;i<40 && (d<=slutDag || i===0);i++){ (EVMAP[dKey(d)] = EVMAP[dKey(d)]||[]).push({e:e, s:s, en:en}); d = new Date(d.getFullYear(), d.getMonth(), d.getDate()+1); }
+  });
+}
+const kalNamn = () => DATA.kalendrar || [];
+const kalFarg = n => FARGER[Math.max(0,kalNamn().indexOf(n)) % FARGER.length];
+const synlig = x => !AV[x.e.kalla];
+function evTid(x, dag){
+  if(x.e.heldag) return "Heldag";
+  const sd = dKey(x.s)===dag, ed = dKey(new Date(x.en.getTime()-1))===dag;
+  return (sd?hhmm(x.s):"→")+"–"+(ed?hhmm(x.en):"→");
+}
+function evRad(x, dag, nu){
+  const pagar = !x.e.heldag && x.s<=nu && nu<x.en;
+  return `<div class="ev ${pagar?"pagar":""}">${kalNamn().length>1?`<span class="dot" style="background:${kalFarg(x.e.kalla)}"></span>`:""}<div class="t num">${evTid(x,dag)}</div><div>${esc(x.e.titel)}</div></div>`;
+}
+function chipsHtml(){
+  const k = kalNamn(); if(k.length<2) return "";
+  return `<div class="chips">`+k.map((n,i)=>`<button class="chip ${AV[n]?"av":""}" data-act="chip:${i}"><span class="dot" style="background:${kalFarg(n)}"></span>${esc(n)}</button>`).join("")+`</div>`;
+}
+function renderKal(){
+  const c = $("c-kal");
+  if(!DATA.kalender_ok){ c.innerHTML = `<h3>${IK.cal}Kalender</h3><div class="empty">Ingen kalenderdata än.</div>`; return; }
+  const nu = new Date(); let html = "", antal = 0;
+  for(let i=0;i<14 && antal<20;i++){
+    const d = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()+i), k = dKey(d);
+    const lista = (EVMAP[k]||[]).filter(synlig).filter(x=>x.en>nu).sort((a,b)=>(a.e.heldag?0:1)-(b.e.heldag?0:1) || a.s-b.s);
+    if(!lista.length) { if(i===0) html += `<div class="dag">Idag</div><div class="empty">Inget mer inbokat idag</div>`; continue; }
+    html += `<div class="dag">${i===0?"Idag":i===1?"Imorgon":cap(d.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"short"}))}</div>`+lista.map(x=>evRad(x,k,nu)).join("");
+    antal += lista.length;
+  }
+  if(!html) html = `<div class="empty">Inget inbokat de närmaste två veckorna.</div>`;
+  c.innerHTML = `<h3>${IK.cal}Kalender${MORE}</h3>${chipsHtml()}<div id="agenda">${html}</div>`;
+}
+
+/* ================= KORT ================= */
+function renderTop(){
+  const n = new Date();
+  $("clock").textContent = hhmm(n);
+  $("date").textContent = cap(n.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"}));
+  $("week").textContent = "Vecka " + isoWeek(n);
+  if(WX && WX.current){
+    const [ico,txt] = WMO(WX.current.weather_code);
+    $("wxi").textContent = ico; $("wxt").textContent = Math.round(WX.current.temperature_2m)+"°";
+    $("wxs").innerHTML = esc(txt)+"<br>"+esc(CONFIG.plats);
+  }
+  const t = TEMA_NU, b = $("temabtn");
+  b.textContent = t==="dag" ? "☀️" : t==="kvall" ? "🌆" : "🌙";
+  b.title = TEMA_MAN ? "Manuellt: "+t : "Automatiskt: "+t;
+}
+function isoWeek(d){ d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=d.getUTCDay()||7; d.setUTCDate(d.getUTCDate()+4-day); const y=new Date(Date.UTC(d.getUTCFullYear(),0,1)); return Math.ceil(((d-y)/864e5+1)/7); }
+
+function renderAlert(){
+  const el = $("alert"), n = DATA.nibe || {};
+  let m = "";
+  const gammal = DATA.uppdaterad && (Date.now()-new Date(DATA.uppdaterad)) > 45*60e3;
+  if(isNum(n.larm) && n.larm>0) m = `<span class="pill bad">⚠️ Värmepumpen rapporterar larm (kod ${nf(n.larm)})</span>`;
+  else if(gammal) m = `<span class="pill mid">Datan är ${Math.round((Date.now()-new Date(DATA.uppdaterad))/3600e3)} tim gammal</span>`;
+  else if(DATA.pris_niva==="VERY_EXPENSIVE"||DATA.pris_niva==="EXPENSIVE") m = `<span class="pill bad">⚡ Dyr el just nu</span>`;
+  else if(DATA.pris_niva==="CHEAP"||DATA.pris_niva==="VERY_CHEAP") m = `<span class="pill good">⚡ Billig el just nu, bra läge för tvätt och disk</span>`;
+  el.innerHTML = m;
+}
+
+function renderEl(){
+  const c = $("c-el"), nu = new Date(), pd = prisDag(dKey(nu)), pn = prisNu();
+  const niva = {VERY_CHEAP:["Mycket billigt","good"],CHEAP:["Billigt","good"],NORMAL:["Normalt","mid"],EXPENSIVE:["Dyrt","bad"],VERY_EXPENSIVE:["Mycket dyrt","bad"]}[DATA.pris_niva];
+  let chart = '<div class="sub">Laddar priser…</div>', info = "";
+  if(pd){
+    const vs = pd.v.filter(v=>v!=null), mn=Math.min(...vs), mx=Math.max(...vs), h=nu.getHours();
+    chart = bars(pd.v.map((v,i)=>({v:v, c:klassa(v,mn,mx), l:p2(i)})), {now:h, every:6});
+    info = `Lägst ${nf(mn)} kl ${p2(pd.v.indexOf(mn))} · Högst ${nf(mx)} kl ${p2(pd.v.indexOf(mx))}`;
+  }
+  c.innerHTML = `<h3>${IK.bolt}Elpris${MORE}</h3>
+    <div class="row"><div class="big num">${pn==null?"–":nf(pn)}<small>öre/kWh</small></div>${niva?`<span class="tag ${niva[1]}">${niva[0]}</span>`:""}</div>
+    <div class="grow" style="margin:.6rem 0 .2rem">${chart}</div><div class="sub">${info}</div>`;
+}
+
+function renderForb(){
+  const c = $("c-forb"); const live = LIVE.t && Date.now()-LIVE.t < 90000;
+  let kw = live ? LIVE.forbrukning : null, ref = live ? "just nu" : "";
+  if(kw==null && DATA.forb_timmar && DATA.forb_timmar.length){ kw = DATA.forb_timmar[DATA.forb_timmar.length-1].kwh; ref = "senaste timmen"; }
+  const idag = live && isNum(LIVE.forb_idag) ? LIVE.forb_idag : DATA.forb_idag, kost = live && isNum(LIVE.kost_idag) ? LIVE.kost_idag : DATA.kost_idag;
+  const stat = live ? `<span class="tag good">● live</span>` : (LIVE_STATUS?`<span class="tag">${esc(LIVE_STATUS)}</span>`:"");
+  c.innerHTML = `<h3>${IK.house}Förbrukning${MORE}</h3>
+    <div class="row"><div class="big num">${kw==null?"–":nf(kw,2)}<small>kW ${ref}</small></div></div>
+    <div class="grow" style="margin:.5rem 0">${LIVEH.length>1 ? spark(LIVEH,"var(--accent)") : timStaplar()}</div>
+    <div class="row"><span class="num" style="font-size:1.3rem">${nf(idag,1)} <span class="sub">kWh idag</span></span><span class="num" style="font-size:1.3rem">${nf(kost,0)} <span class="sub">kr</span></span><span style="margin-left:auto">${stat}</span></div>`;
+}
+
+function timStaplar(){
+  const t = (DATA.forb_timmar||[]).slice(-24); if(!t.length) return '<div class="sub">Samlar data…</div>';
+  return `<div class="sub" style="font-size:.75rem;margin-bottom:.2rem">kWh per timme, senaste dygnet</div><div style="height:calc(100% - 1.2rem)">`+bars(t.map(x=>({v:x.kwh,c:"acc",l:x.t.slice(11,13)})),{every:6})+`</div>`;
+}
+function renderVp(){
+  const c = $("c-vp");
+  const m = (k,l,u,d)=>`<div class="mini"><div class="l">${l}</div><div class="v num">${isNum(DATA[k])?nf(DATA[k],d):"–"} <small>${u}</small></div><div class="sp">${spark(hist(k),colorFor[k])}</div></div>`;
+  c.innerHTML = `<h3>${IK.heat}Värmepump och hus${MORE}</h3><div class="minis">${m("ute_varme","Ute","°C",1)}${m("inne","Inne","°C",1)}${m("framledning","Framledning","°C",1)}${m("varmvatten","Varmvatten","°C",1)}</div>`;
+}
+
+function maltidIdag(){
+  const ms = (DATA.matsedel||[]); if(!ms.length) return null;
+  const nu = new Date(), idag = dKey(nu); let alla = [];
+  ms.forEach(v=>v.dagar.forEach(d=>alla.push(d)));
+  const hit = alla.find(d=>d.datum===idag); if(hit && nu.getHours()<14) return {rubrik:"Dagens lunch", d:hit};
+  const nasta = alla.filter(d=>d.datum>idag || (d.datum===idag)).sort((a,b)=>a.datum<b.datum?-1:1).find(d=>d.datum>idag);
+  return nasta ? {rubrik:"Nästa lunch · "+nasta.dag.toLowerCase(), d:nasta} : null;
+}
+function renderLunch(){
+  const c = $("c-lunch"), m = maltidIdag();
+  c.innerHTML = `<h3>${IK.fork}Skollunch${MORE}</h3>` + (m ? `<div class="sub">${esc(m.rubrik)}</div><div class="lunch">${esc(m.d.ratt)}</div>` : `<div class="empty">Ingen matsedel hämtad än</div>`);
+}
+function renderSol(){
+  const c = $("c-sol");
+  if(isNum(DATA.sol_nu)) c.innerHTML = `<h3>${IK.sun}Solceller${MORE}</h3><div class="row"><div class="big solbig num">${nf(DATA.sol_nu,2)}<small>kW nu</small></div></div><div class="sub" style="margin-top:.4rem">${nf(DATA.sol_idag,1)} kWh idag</div>`;
+  else c.innerHTML = `<h3>${IK.sun}Solceller${MORE}</h3><div class="empty">Väntar på kopplingen till Solis</div>`;
+}
+function renderAll(){ renderTop(); renderAlert(); renderKal(); renderEl(); renderForb(); renderVp(); renderLunch(); renderSol(); if(DET) renderDetalj(); updateVilo(); }
+
+/* ================= DETALJVYER ================= */
+let DET = null, KALMAN = null, KALSEL = null;
+function openDet(n){ DET = n; if(n==="kal"){ const d=new Date(); KALMAN = new Date(d.getFullYear(), d.getMonth(), 1); KALSEL = dKey(d); } $("modal").classList.add("on"); renderDetalj(); $("sheet").scrollTop = 0; }
+function closeDet(){ DET = null; $("modal").classList.remove("on"); }
+function renderDetalj(){
+  const f = {el:detEl, forb:detForb, vp:detVp, sol:detSol, vader:detVader, kal:detKal, lunch:detLunch}[DET]; if(!f) return;
+  const s = $("sheet"), top = s.scrollTop;
+  s.innerHTML = `<button class="x" data-act="close" aria-label="Stäng">✕</button>` + f();
+  s.scrollTop = top;
+}
+
+function detEl(){
+  const nu = new Date(), hoj = nu.getHours(), iD = dKey(nu), iM = dKey(new Date(Date.now()+864e5));
+  const a = prisDag(iD), b = prisDag(iM); if(!a) return `<h2>Elpris</h2><div class="sub">Laddar priser…</div>`;
+  const alla = a.v.concat(b?b.v:[]).filter(v=>v!=null), mx = Math.max(...alla), mn = Math.min(...alla);
+  const vs = a.v.filter(v=>v!=null), snitt = vs.reduce((x,y)=>x+y,0)/vs.length;
+  const fram = []; a.v.forEach((v,i)=>{ if(i>=hoj && v!=null) fram.push([v,iD,i]); }); if(b) b.v.forEach((v,i)=>{ if(v!=null) fram.push([v,iM,i]); });
+  const bill = fram.slice().sort((x,y)=>x[0]-y[0]).slice(0,4).sort((x,y)=>x[1]===y[1]?x[2]-y[2]:(x[1]<y[1]?-1:1));
+  const diag = (p) => bars(p.v.map((v,i)=>({v:v,c:klassa(v,mn,mx),l:p2(i)})), {max:mx, every:3, now:p===a?hoj:-1, past:p===a?hoj:null});
+  return `<h2>Elpris</h2><div class="sub">${a.kalla==="Tibber"?"Ert pris hos Tibber, inklusive skatt och moms":"Spotpris för "+CONFIG.elomrade+", exklusive skatt, moms och nätavgift"}</div>
+   <div class="stats"><div class="stat"><div class="l">Nu</div><div class="v num">${nf(prisNu())} <small>öre</small></div></div>
+    <div class="stat"><div class="l">Snitt idag</div><div class="v num">${nf(snitt)} <small>öre</small></div></div>
+    <div class="stat"><div class="l">Lägst idag</div><div class="v num">${nf(Math.min(...vs))} <small>kl ${p2(a.v.indexOf(Math.min(...vs)))}</small></div></div>
+    <div class="stat"><div class="l">Högst idag</div><div class="v num">${nf(Math.max(...vs))} <small>kl ${p2(a.v.indexOf(Math.max(...vs)))}</small></div></div></div>
+   <h4>Idag</h4><div class="big-chart">${diag(a)}</div>
+   <h4>Imorgon</h4>${b?`<div class="big-chart">${diag(b)}</div>`:`<div class="sub">Morgondagens priser publiceras vanligtvis vid 13–14-tiden.</div>`}
+   <h4>Billigaste timmarna framåt</h4><div class="row" style="flex-wrap:wrap">${bill.map(x=>`<span class="pill good">${x[1]===iD?"idag":"imorgon"} kl ${p2(x[2])} · ${nf(x[0])} öre</span>`).join("")}</div>`;
+}
+
+function detForb(){
+  const t = DATA.forb_timmar || [], idag = dKey(new Date()), ig = dKey(new Date(Date.now()-864e5));
+  const dagH = d => Array.from({length:24},(_,h)=>{ const x=t.find(y=>y.t.slice(0,10)===d && +y.t.slice(11,13)===h); return x?x.kwh:null; });
+  const a = dagH(idag), g = dagH(ig), sum = v => v.reduce((x,y)=>x+(y||0),0);
+  const mx = Math.max(0.1, ...a.filter(v=>v!=null), ...g.filter(v=>v!=null));
+  const kr = d => t.filter(y=>y.t.slice(0,10)===d).reduce((x,y)=>x+(y.kr||0),0);
+  const live = LIVE.t && Date.now()-LIVE.t<90000;
+  return `<h2>Förbrukning</h2><div class="sub">${live?"Live från Tibber Pulse":"Timvärden från Tibber (ungefär en timme efter)"}</div>
+   <div class="stats"><div class="stat"><div class="l">Just nu</div><div class="v num">${live?nf(LIVE.forbrukning,2):"–"} <small>kW</small></div></div>
+    <div class="stat"><div class="l">Idag</div><div class="v num">${nf(live&&isNum(LIVE.forb_idag)?LIVE.forb_idag:DATA.forb_idag,1)} <small>kWh</small></div></div>
+    <div class="stat"><div class="l">Kostnad idag</div><div class="v num">${nf(live&&isNum(LIVE.kost_idag)?LIVE.kost_idag:DATA.kost_idag,0)} <small>kr</small></div></div>
+    <div class="stat"><div class="l">Igår</div><div class="v num">${nf(sum(g),1)} <small>kWh · ${nf(kr(ig),0)} kr</small></div></div></div>
+   <h4>Idag per timme (kWh)</h4><div class="big-chart">${bars(a.map((v,i)=>({v:v,c:"acc",l:p2(i)})),{max:mx,every:3,now:new Date().getHours()})}</div>
+   <h4>Igår per timme (kWh)</h4><div class="mid-chart">${bars(g.map((v,i)=>({v:v,c:"",l:p2(i)})),{max:mx,every:3})}</div>
+   <h4>Senaste minuterna (kW, live)</h4><div class="mid-chart chartbox">${LIVEH.length>1?lineBox(LIVEH,"kW"):'<div class="sub">Visas när live-anslutningen är igång.</div>'}</div>`;
+}
+
+function detVp(){
+  const n = DATA.nibe || {}, g = (k,u,d)=> isNum(n[k]) ? nf(n[k],d)+" "+u : "–";
+  const cop = isNum(n.tot_prod) && isNum(n.tot_forb) && n.tot_forb>0 ? n.tot_prod/n.tot_forb : null;
+  const kurva = (k,l,u)=>`<div><div class="sub">${l}</div><div class="mid-chart chartbox">${lineBox(hist(k),u,colorFor[k])}</div></div>`;
+  const rad = (l,v)=>`<tr><td>${l}</td><td>${v}</td></tr>`;
+  return `<h2>Värmepump och hus</h2><div class="sub">Nibe S735 via myUplink · senaste 24 timmarna</div>
+   <div class="stats"><div class="stat"><div class="l">Ute</div><div class="v num">${nf(DATA.ute_varme,1)} <small>°C</small></div></div>
+    <div class="stat"><div class="l">Inne</div><div class="v num">${nf(DATA.inne,1)} <small>°C</small></div></div>
+    <div class="stat"><div class="l">Effekt nu</div><div class="v num">${nf(DATA.vp_effekt,1)} <small>kW</small></div></div>
+    <div class="stat"><div class="l">Värmefaktor totalt</div><div class="v num">${cop==null?"–":nf(cop,1)}</div></div></div>
+   <div class="cols">${kurva("ute_varme","Utetemperatur","°C")}${kurva("framledning","Framledning","°C")}${kurva("varmvatten","Varmvatten","°C")}${kurva("vp_effekt","Effekt","kW")}</div>
+   <div class="cols" style="margin-top:.8rem"><table class="kvt">
+    ${rad("Retur",g("retur","°C",1))}${rad("Frånluft",isNum(DATA.franluft)?nf(DATA.franluft,1)+" °C":"–")}${rad("Avluft",g("avluft","°C",1))}
+    ${rad("Kondensor, framledning",g("kondensor","°C",1))}${rad("Varmvatten, laddning",g("vv_laddning","°C",1))}${rad("Utblås, kompressor",g("utblas","°C",1))}</table>
+    <table class="kvt">${rad("Kompressorfrekvens",g("komp_hz","Hz",0))}${rad("Avgiven värme",g("term_effekt","kW",1))}${rad("Gradminuter",g("grad_min","DM",0))}
+    ${rad("Frånluftsfläkt",g("fan","%",0))}${rad("Tryck hög/låg",(isNum(n.tryck_hog)?nf(n.tryck_hog,1):"–")+" / "+(isNum(n.tryck_lag)?nf(n.tryck_lag,1):"–")+" bar")}
+    ${rad("Kompressorns drifttid",g("komp_timmar","tim",0))}${rad("Tillsatsvärme, drifttid",g("tillsats_timmar","tim",0))}${rad("Producerat/använt totalt",(isNum(n.tot_prod)?nf(n.tot_prod,0):"–")+" / "+(isNum(n.tot_forb)?nf(n.tot_forb,0):"–")+" kWh")}</table></div>`;
+}
+
+function detSol(){
+  if(!isNum(DATA.sol_nu)) return `<h2>Solceller</h2><div class="sub" style="margin-top:.6rem;font-size:1.15rem">Kopplingen till SolisCloud är inte på plats än. När API-nycklarna från Solis är inlagda visas solproduktion just nu och idag här.</div>`;
+  return `<h2>Solceller</h2><div class="stats"><div class="stat"><div class="l">Just nu</div><div class="v num">${nf(DATA.sol_nu,2)} <small>kW</small></div></div><div class="stat"><div class="l">Idag</div><div class="v num">${nf(DATA.sol_idag,1)} <small>kWh</small></div></div></div>`;
+}
+
+function detVader(){
+  if(!WX) return `<h2>Väder</h2><div class="sub">Laddar…</div>`;
+  const now = new Date(), nk = dKey(now)+"T"+p2(now.getHours()), i0 = Math.max(0, WX.hourly.time.findIndex(t=>t.slice(0,13)===nk));
+  const h = []; for(let i=i0;i<Math.min(i0+24,WX.hourly.time.length);i++){ h.push(`<div class="hcell"><div class="h num">${WX.hourly.time[i].slice(11,13)}</div><div class="i">${WMO(WX.hourly.weather_code[i])[0]}</div><div class="tt num">${Math.round(WX.hourly.temperature_2m[i])}°</div><div class="p num">${WX.hourly.precipitation[i]>0?nf(WX.hourly.precipitation[i],1)+" mm":""}</div></div>`); }
+  const D = WX.daily, dagar = D.time.map((t,i)=>{ const d=new Date(t+"T12:00:00"); return `<div class="drow"><div class="dn">${i===0?"Idag":i===1?"Imorgon":cap(d.toLocaleDateString("sv-SE",{weekday:"long"}))}</div><div class="di">${WMO(D.weather_code[i])[0]}</div><div class="sub">${D.precipitation_sum[i]>0?nf(D.precipitation_sum[i],1)+" mm":""}</div><div class="dt">${Math.round(D.temperature_2m_max[i])}° / ${Math.round(D.temperature_2m_min[i])}°</div></div>`; }).join("");
+  const c = WX.current;
+  return `<h2>Väder · ${esc(CONFIG.plats)}</h2><div class="sub">${esc(WMO(c.weather_code)[1])}, känns som ${Math.round(c.apparent_temperature)}° · vind ${Math.round(c.wind_speed_10m)} m/s</div>
+   <div class="stats"><div class="stat"><div class="l">Nu</div><div class="v num">${Math.round(c.temperature_2m)} <small>°C</small></div></div>
+    <div class="stat"><div class="l">Soluppgång</div><div class="v num">${D.sunrise[0].slice(11)}</div></div><div class="stat"><div class="l">Solnedgång</div><div class="v num">${D.sunset[0].slice(11)}</div></div>
+    <div class="stat"><div class="l">Max vind idag</div><div class="v num">${Math.round(D.wind_speed_10m_max[0])} <small>m/s</small></div></div></div>
+   <h4>Kommande 24 timmar</h4><div class="hscroll">${h.join("")}</div><h4>Veckan</h4>${dagar}`;
+}
+
+function detKal(){
+  const nu = new Date(), m = KALMAN, ar = m.getFullYear(), mo = m.getMonth();
+  const forst = (new Date(ar,mo,1).getDay()+6)%7, dim = new Date(ar,mo+1,0).getDate();
+  let celler = ["Mån","Tis","Ons","Tors","Fre","Lör","Sön"].map(d=>`<div class="hd">${d}</div>`).join("");
+  for(let i=0;i<forst;i++){ const d=new Date(ar,mo,1-forst+i); celler += mdag(d,true); }
+  for(let d=1; d<=dim; d++) celler += mdag(new Date(ar,mo,d),false);
+  const slut = (forst+dim)%7; if(slut) for(let i=1;i<=7-slut;i++) celler += mdag(new Date(ar,mo+1,i),true);
+  const sel = KALSEL ? new Date(KALSEL+"T12:00:00") : nu, lista = (EVMAP[KALSEL]||[]).filter(synlig).sort((a,b)=>(a.e.heldag?0:1)-(b.e.heldag?0:1)||a.s-b.s);
+  return `<h2>Kalender</h2>${chipsHtml()}<div class="mhead"><button class="nav" data-act="kmanad:-1">‹</button><div class="mn">${m.toLocaleDateString("sv-SE",{month:"long",year:"numeric"})}</div><button class="nav" data-act="kmanad:1">›</button><button class="chip" data-act="kidag">Idag</button></div>
+   <div class="mgrid">${celler}</div>
+   <h4>${cap(sel.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"}))}</h4>${lista.length?lista.map(x=>evRad(x,KALSEL,new Date(0))).join(""):'<div class="empty">Inget inbokat</div>'}`;
+}
+function mdag(d, ut){
+  const k = dKey(d), ev = (EVMAP[k]||[]).filter(synlig), farg = Array.from(new Set(ev.map(x=>x.e.kalla)));
+  return `<button class="mday ${ut?"ut":""} ${k===dKey(new Date())?"idag":""} ${k===KALSEL?"sel":""}" data-act="kdag:${k}"><span class="n num">${d.getDate()}</span><span class="dots">${farg.slice(0,4).map(n=>`<span class="dot" style="background:${kalNamn().length>1?kalFarg(n):"var(--accent)"}"></span>`).join("")}</span></button>`;
+}
+
+function detLunch(){
+  const ms = DATA.matsedel||[]; if(!ms.length) return `<h2>Skollunch</h2><div class="sub">Ingen matsedel hämtad än.</div>`;
+  const idag = dKey(new Date());
+  return `<h2>Skollunch</h2><div class="sub">Montessoriskolan</div>` + ms.map(v=>`<h4>Vecka ${v.vecka}</h4>`+v.dagar.map(d=>`<div class="lunchrow ${d.datum===idag?"idag":""}"><b>${esc(d.dag)} ${+d.datum.slice(8)}/${+d.datum.slice(5,7)}</b><span>${esc(d.ratt)}</span></div>`).join("")).join("");
+}
+
+/* ================= DYGNSLÄGEN ================= */
+let TEMA_MAN = null, TEMA_NU = "kvall";
+try{ TEMA_MAN = localStorage.getItem("tema_man") || null; }catch(e){}
+function minuter(s){ return +s.slice(11,13)*60 + +s.slice(14,16); }
+function autoTema(){
+  const n = new Date(), h = n.getHours(), m = h*60+n.getMinutes(), N = CONFIG.natt;
+  if(N.fran>N.till ? (h>=N.fran || h<N.till) : (h>=N.fran && h<N.till)) return "natt";
+  let sr = 7*60, ss = 17*60;
+  if(WX && WX.daily){ sr = minuter(WX.daily.sunrise[0]) - 30; ss = minuter(WX.daily.sunset[0]) + 45; }
+  return (m>=sr && m<=ss) ? "dag" : "kvall";
+}
+function sattTema(){ TEMA_NU = TEMA_MAN || autoTema(); document.body.dataset.tema = TEMA_NU; }
+function bytTema(){
+  const ordning = [null,"dag","kvall","natt"]; TEMA_MAN = ordning[(ordning.indexOf(TEMA_MAN)+1)%ordning.length];
+  try{ TEMA_MAN ? localStorage.setItem("tema_man",TEMA_MAN) : localStorage.removeItem("tema_man"); }catch(e){}
+  sattTema(); renderAll();
+}
+
+/* ================= VILOLÄGE ================= */
+let senastTryck = Date.now(), viloPa = false, bildIx = 0, bildSkift = 0;
+function updateVilo(){
+  const idle = Date.now()-senastTryck, nattL = TEMA_NU==="natt";
+  const ska = !DET && ((nattL && idle>30000) || (!nattL && idle>CONFIG.viloMin*60000));
+  const v = $("vilo");
+  if(ska){
+    const n = new Date(), nasta = nastaHandelse();
+    $("vclock").textContent = hhmm(n);
+    $("vdate").textContent = cap(n.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"}));
+    const ute = WX && WX.current ? `<span><b>${Math.round(WX.current.temperature_2m)}°</b> ute</span>` : "";
+    const pr = prisNu(); const el = pr!=null ? `<span><b>${nf(pr)}</b> öre/kWh</span>` : "";
+    $("vinfo").innerHTML = ute + el + (nasta?`<span>${esc(nasta)}</span>`:"");
+    if(!nattL && CONFIG.bilder.length && Date.now()-bildSkift>20000){ bildSkift = Date.now(); visaBild(); }
+    v.classList.toggle("foto", !nattL && CONFIG.bilder.length>0);
+  }
+  v.classList.toggle("on", ska); viloPa = ska;
+}
+function visaBild(){
+  const a = $(bildIx%2?"bg2":"bg1"), b = $(bildIx%2?"bg1":"bg2");
+  a.style.backgroundImage = `url("${CONFIG.bilder[bildIx%CONFIG.bilder.length]}")`; a.classList.add("on"); b.classList.remove("on"); bildIx++;
+}
+function nastaHandelse(){
+  const nu = new Date(); let best = null;
+  Object.keys(EVMAP).sort().slice(0,10).forEach(k=>EVMAP[k].filter(synlig).forEach(x=>{ if(x.s>nu && !x.e.heldag && (!best || x.s<best.s)) best = x; }));
+  return best ? hhmm(best.s)+" "+best.e.titel : "";
+}
+
+/* ================= LIVE FRÅN TIBBER PULSE (direkt mot plattan) ================= */
 let liveStartad = false;
-function setLive(t){ LIVE_STATUS = t; renderTiles(); }
+function setLive(t){ LIVE_STATUS = t; renderForb(); }
 function startaLive(){
   let token = null;
   try{
@@ -216,50 +586,68 @@ function startaLive(){
     if(m){ localStorage.setItem("tibber_token", decodeURIComponent(m[1])); history.replaceState(null,"",location.pathname+location.search); }
     token = localStorage.getItem("tibber_token");
   }catch(e){}
-  if(!token){ return; }                               // ingen nyckel på den här enheten: inget live
+  if(!token) return;
   let fordr = 5000;
   const SUB = "subscription($h:ID!){liveMeasurement(homeId:$h){timestamp power accumulatedConsumption accumulatedCost currency}}";
   function anslut(){
-    if(!DATA.tibber_ws || !DATA.tibber_hem){ setLive("väntar på data från jobbet (Tibber)"); setTimeout(anslut, 30000); return; }
+    if(!DATA.tibber_ws || !DATA.tibber_hem){ setLive("väntar på data"); setTimeout(anslut, 30000); return; }
     let ws, ack = false;
     try{ ws = new WebSocket(DATA.tibber_ws, "graphql-transport-ws"); }catch(e){ setLive("fel: "+e.message); setTimeout(anslut, fordr); return; }
     setLive("ansluter…");
     ws.onopen = ()=> ws.send(JSON.stringify({type:"connection_init", payload:{token:token}}));
     ws.onmessage = ev=>{
       let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
-      if(m.type==="connection_ack"){ ack = true; fordr = 5000; setLive("ansluten, väntar på värde"); ws.send(JSON.stringify({id:"1", type:"subscribe", payload:{query:SUB, variables:{h:DATA.tibber_hem}}})); }
+      if(m.type==="connection_ack"){ ack = true; fordr = 5000; setLive("ansluten"); ws.send(JSON.stringify({id:"1", type:"subscribe", payload:{query:SUB, variables:{h:DATA.tibber_hem}}})); }
       else if(m.type==="ping"){ ws.send(JSON.stringify({type:"pong"})); }
       else if(m.type==="next"){
-        const p = m.payload || {}, l = p.data && p.data.liveMeasurement;
+        const p = m.payload||{}, l = p.data && p.data.liveMeasurement;
         if(l){
           LIVE.forbrukning = Math.round(l.power)/1000;
           if(typeof l.accumulatedConsumption==="number") LIVE.forb_idag = Math.round(l.accumulatedConsumption*100)/100;
           if(typeof l.accumulatedCost==="number") LIVE.kost_idag = Math.round(l.accumulatedCost*10)/10;
-          LIVE.t = Date.now(); setLive("live");
+          LIVE.t = Date.now(); LIVEH.push([LIVE.t, LIVE.forbrukning]); if(LIVEH.length>240) LIVEH.shift();
+          LIVE_STATUS = "live"; renderForb(); if(DET==="forb") renderDetalj();
         } else if(p.errors){ setLive("fel: "+(p.errors[0].message||"okänt")); }
       }
-      else if(m.type==="error"){ setLive("fel: "+JSON.stringify(m.payload).slice(0,100)); }
+      else if(m.type==="error"){ setLive("fel: "+JSON.stringify(m.payload).slice(0,80)); }
     };
-    ws.onclose = ev=>{
-      setLive((ack?"tappade anslutningen":"kunde inte ansluta")+" (kod "+ev.code+(ev.reason?", "+ev.reason:"")+"), försöker igen");
-      setTimeout(anslut, fordr); fordr = Math.min(fordr*2, 60000);
-    };
+    ws.onclose = ev=>{ setLive((ack?"tappade anslutningen":"ej ansluten")+" (kod "+ev.code+")"); setTimeout(anslut, fordr); fordr = Math.min(fordr*2, 60000); };
   }
   anslut();
 }
 
-/* ---- Håll skärmen vaken ---- */
-async function vaken(){ try{ if("wakeLock" in navigator) await navigator.wakeLock.request("screen"); }catch(e){} }
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden) vaken(); });
+/* ================= HÄNDELSER ================= */
+document.addEventListener("click", e=>{
+  senastTryck = Date.now();
+  const t = e.target.closest("[data-act]"); if(!t) return;
+  const [a, arg] = t.getAttribute("data-act").split(/:(.+)/);
+  if(a==="open"){ openDet(arg); }
+  else if(a==="close"){ if(e.target===t || t.classList.contains("x")) closeDet(); }
+  else if(a==="tema"){ bytTema(); }
+  else if(a==="vaken"){ updateVilo(); }
+  else if(a==="chip"){ e.stopPropagation(); const n = kalNamn()[+arg]; AV[n] = !AV[n]; try{ localStorage.setItem("kal_av", JSON.stringify(AV)); }catch(x){} renderAll(); }
+  else if(a==="kmanad"){ KALMAN = new Date(KALMAN.getFullYear(), KALMAN.getMonth()+(+arg), 1); renderDetalj(); }
+  else if(a==="kidag"){ const d=new Date(); KALMAN = new Date(d.getFullYear(), d.getMonth(), 1); KALSEL = dKey(d); renderDetalj(); }
+  else if(a==="kdag"){ KALSEL = arg; renderDetalj(); }
+  if(a!=="close" && !(a==="open")) e.stopPropagation();
+}, true);
+["touchstart","pointerdown","keydown"].forEach(ev=>document.addEventListener(ev, ()=>{ senastTryck = Date.now(); }, true));
 
-tick(); kalender(); vader(); elpris(); hem(); vaken();
-setInterval(tick,1000);
-setInterval(vader,15*60e3);
-setInterval(elpris,10*60e3);
-setInterval(hem,60e3);
-setInterval(renderTiles,15e3);
-setInterval(kalender,60e3);
-setTimeout(()=>location.reload(), 6*3600e3); // omstart var 6:e timme
+/* ================= START ================= */
+async function vaken(){ try{ if("wakeLock" in navigator) await navigator.wakeLock.request("screen"); }catch(e){} }
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) vaken(); });
+let sistaMin = "";
+setInterval(()=>{
+  const n = new Date(), m = hhmm(n);
+  if(DET && Date.now()-senastTryck>90000) closeDet();
+  if(m!==sistaMin){ sistaMin = m; sattTema(); renderAll(); } else updateVilo();
+}, 1000);
+setInterval(hamtaData, 60e3);
+setInterval(hamtaVader, 15*60e3);
+setInterval(hamtaSpot, 30*60e3);
+setInterval(()=>{ renderForb(); if(DET==="forb") renderDetalj(); }, 15e3);
+setTimeout(()=>location.reload(), 6*3600e3);
+sattTema(); renderAll(); hamtaData(); hamtaVader(); hamtaSpot(); vaken();
 </script>
 </body>
 </html>

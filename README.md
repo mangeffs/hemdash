@@ -54,6 +54,22 @@ Jobbet hämtar händelserna via kalenderns hemliga iCal-adress och sidan ritar e
    Varje kalender får en egen färg, och knappar överst i agendan visar eller döljer dem. Valet sparas på plattan.
 5. Händelserna hamnar i `data.json` på den publika sidan. Alla som känner sidans adress kan alltså i teorin läsa dem.
 
+## Utseende och funktioner
+
+- **Dygnslägen:** dag (ljust), kväll (mörkt) och natt (nästan svart, bärnstensfärgat) växlar av sig självt efter
+  soluppgång och solnedgång i Norrtälje. Nattläget gäller 22–06 (ändra under `natt` i `CONFIG`). Knappen uppe till höger
+  byter läge manuellt: auto, dag, kväll, natt.
+- **Tryck på en ruta** för mer: elpris (idag, imorgon, billigaste timmarna), förbrukning (timme för timme, igår, live),
+  värmepump (kurvor och alla mätvärden), väder (timprognos och vecka), kalender (månadsvy med 90 dagar framåt) och skollunch (veckan).
+  Detaljvyn stängs med ✕, genom att trycka utanför, eller av sig själv efter 90 sekunder.
+- **Vilolage:** efter 5 minuter utan tryck visas en stor klocka med temperatur, elpris och nästa händelse. Tryck för att väcka.
+  På natten går skärmen över till vilolaget efter 30 sekunder. Ändra tiden med `viloMin` i `CONFIG`.
+- **Bilder i vilolaget (valfritt):** lägg adresser i `bilder` i `CONFIG`. Lägg inga familjebilder i repot eller på sidan,
+  eftersom sidan är publik. Det privata alternativet är att låta Fully Kiosk Browser visa en mapp på plattan som skärmsläckare.
+- **Band högst upp:** värmepumpslarm, dyr eller billig el och gammal data visas där.
+- **Skollunch** hämtas från Montessoriskolans matsedelssida av jobbet. Ändrar skolan sidans utseende kan inläsningen
+  sluta fungera. Då visas senast hämtade matsedel.
+
 ## Tibber (förbrukning, pris och live från Pulse)
 
 - Jobbet använder `TIBBER_TOKEN` för pris nu (inkl. skatt), förbrukning och kostnad idag. Det uppdateras var 10:e minut.
