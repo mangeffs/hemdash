@@ -113,14 +113,237 @@ def solis_post(path, body):
     )
 
 
+def _num(v):
+    try:
+        f = float(v)
+        return f if f == f else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _forst(d, *namn):
+    """Första numeriska värdet bland möjliga fältnamn."""
+    for n in namn:
+        v = _num(d.get(n)) if isinstance(d, dict) else None
+        if v is not None:
+            return v
+    return None
+
+
+def _enhet_kwh(d, falt, enhetsfalt=None):
+    """Energi i kWh; Solis anger ibland MWh/GWh i ett separat enhetsfält."""
+    v = _num(d.get(falt))
+    if v is None:
+        return None
+    u = str(d.get(enhetsfalt or falt + "Str") or d.get(falt + "Unit") or "").lower()
+    if u.startswith("mwh"):
+        v *= 1000
+    elif u.startswith("gwh"):
+        v *= 1e6
+    return v
+
+
+def _diag(namn, obj):
+    """Skriv bara ut numeriska fält (inga serienummer, namn eller adresser) – loggen är offentlig."""
+    try:
+        if isinstance(obj, list):
+            print(f"  [Solis diag] {namn}: lista med {len(obj)} poster")
+            obj = obj[0] if obj else {}
+        if isinstance(obj, dict):
+            tal = {k: v for k, v in obj.items() if isinstance(v, (int, float)) and not isinstance(v, bool)
+                   and not re.search(r"([a-z](Id|Sn)$)|(^(id|sn|lat|lon|latitude|longitude|phone|zip)$)|((?i:time|stamp))", k)}
+            enh = {k: v for k, v in obj.items() if isinstance(v, str) and re.fullmatch(r"(?i)(k?w|k?wh|mwh|gwh|v|a|%|°c|℃|hz)", v.strip())}
+            print(f"  [Solis diag] {namn}: {json.dumps({**tal, **enh}, ensure_ascii=False)[:1500]}")
+    except Exception as e:
+        print(f"  [Solis diag] {namn}: kunde inte skrivas ({e})")
+
+
+def _lista(j):
+    """Plocka ut listan med poster ur ett Solis-svar oavsett nivå."""
+    d = j.get("data") if isinstance(j, dict) else None
+    if isinstance(d, list):
+        return d
+    if isinstance(d, dict):
+        for k in ("records", "page", "list", "data"):
+            v = d.get(k)
+            if isinstance(v, list):
+                return v
+            if isinstance(v, dict) and isinstance(v.get("records"), list):
+                return v["records"]
+    return []
+
+
+def _kw(v, enhet=""):
+    v = _num(v)
+    if v is None:
+        return None
+    return v / 1000 if str(enhet).lower() == "w" else v
+
+
 def solis():
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Europe/Stockholm")
+    nu = datetime.now(tz)
+    try:
+        prev = json.load(open(OUT, encoding="utf-8"))
+    except Exception:
+        prev = {}
+    out = {}
+
+    def anrop(path, body):
+        time.sleep(1.2)  # Solis begränsar till ~2 anrop/s
+        return solis_post(path, body)
+
+    # 1) Anläggning: effekt nu och energisummor
     j = solis_post("/v1/api/userStationList", {"pageNo": 1, "pageSize": 10})
     st = j["data"]["page"]["records"][0]
-    out = {}
-    if st.get("power") is not None:
-        out["sol_nu"] = round(float(st["power"]), 2)   # kW
-    if st.get("dayEnergy") is not None:
-        out["sol_idag"] = round(float(st["dayEnergy"]), 1)  # kWh
+    _diag("station", st)
+    sid = st.get("id")
+    kw = _kw(st.get("power"), st.get("powerStr") or "kW")
+    if kw is not None:
+        out["sol_nu"] = round(kw, 2)
+    v = _enhet_kwh(st, "dayEnergy")
+    if v is not None:
+        out["sol_idag"] = round(v, 1)
+    for fält, namn in (("monthEnergy", "sol_manad"), ("yearEnergy", "sol_ar"), ("allEnergy", "sol_tot")):
+        v = _enhet_kwh(st, fält)
+        if v is not None:
+            out[namn] = round(v, 1)
+    kap = _kw(st.get("capacity"), st.get("capacityStr") or "kW")
+    if kap:
+        out["sol_kap"] = round(kap, 2)
+    for fält, namn in (("dayIncome", "sol_inkomst_idag"), ("allIncome", "sol_inkomst_tot")):
+        v = _num(st.get(fält))
+        if v is not None:
+            out[namn] = round(v, 1)
+
+    # 2) Växelriktare: batteri, nät, husets last, temperatur …
+    try:
+        ij = anrop("/v1/api/inverterList", {"pageNo": 1, "pageSize": 10, "stationId": sid})
+        inv = (_lista(ij) or [{}])[0]
+        _diag("inverterList", inv)
+        iid, isn = inv.get("id"), inv.get("sn")
+        det = anrop("/v1/api/inverterDetail", {"id": iid, "sn": isn}).get("data") or {}
+        _diag("inverterDetail", det)
+        x = {}
+        for namn, fält in (
+            ("batt_soc", ("batteryCapacitySoc", "batterySoc", "soc")),
+            ("batt_kw", ("batteryPower", "storageBatteryPower")),
+            ("nat_kw", ("psum", "gridPower", "meterPower")),
+            ("hus_kw", ("familyLoadPower", "homeLoadPower", "loadPower")),
+            ("temp", ("inverterTemperature", "temperature", "inverterTemp")),
+            ("dc_kw", ("pac", "dcPac")),
+            ("kopt_idag", ("gridPurchasedTodayEnergy", "gridBuyTodayEnergy")),
+            ("salt_idag", ("gridSellTodayEnergy", "gridSoldTodayEnergy")),
+            ("hus_idag", ("homeLoadEnergy", "homeLoadTodayEnergy")),
+            ("kopt_tot", ("gridPurchasedTotalEnergy",)),
+            ("salt_tot", ("gridSellTotalEnergy",)),
+            ("hus_tot", ("homeLoadTotalEnergy",)),
+            ("batt_laddn_idag", ("batteryTodayChargeEnergy",)),
+            ("batt_urladdn_idag", ("batteryTodayDischargeEnergy",)),
+        ):
+            v = _forst(det, *fält)
+            if v is not None:
+                x[namn] = round(v, 2)
+        # strängar (spänning/ström per panelsträng)
+        strangar = []
+        for i in range(1, 9):
+            u, a = _forst(det, f"uPv{i}"), _forst(det, f"iPv{i}")
+            if u and u > 0:
+                strangar.append([i, round(u, 0), round(a or 0, 1)])
+        if strangar:
+            x["strangar"] = strangar
+        if x.get("dc_kw") is not None and str(det.get("pacStr") or det.get("pacUnit") or "").lower() == "w":
+            x["dc_kw"] = round(x["dc_kw"] / 1000, 2)
+        if x:
+            out["sol_inv"] = x
+        # fel/varningar (bara antal – inga detaljer i offentlig logg)
+        st_txt = det.get("state")
+        if _num(st_txt) is not None:
+            out["sol_status"] = int(_num(st_txt))
+    except Exception as e:
+        print(f"  Solis växelriktare: hoppar över ({type(e).__name__}: {e})")
+        isn = iid = None
+
+    # 3) Dagens kurva (och gårdagens, sparad från föregående dag)
+    try:
+        idag = nu.strftime("%Y-%m-%d")
+        tzh = int(nu.utcoffset().total_seconds() // 3600)
+        body = {"id": sid, "money": "SEK", "time": idag, "timeZone": tzh}
+        dj = anrop("/v1/api/stationDay", body)
+        rader = _lista(dj)
+        if rader:
+            _diag("stationDay", rader)
+        kurva = []
+        for r in rader:
+            ts = _num(r.get("dataTimestamp") or r.get("time") or r.get("dateTime"))
+            pw = _kw(r.get("power") if r.get("power") is not None else r.get("pac"), r.get("powerStr") or r.get("unit") or "kW")
+            if ts is None or pw is None:
+                continue
+            if ts > 1e11:
+                ts /= 1000
+            d = datetime.fromtimestamp(ts, tz)
+            if d.strftime("%Y-%m-%d") != idag:
+                continue
+            kurva.append([d.hour * 60 + d.minute, round(pw, 2)])
+        kurva.sort()
+        if prev.get("sol_kurva_datum") and prev["sol_kurva_datum"] != idag and prev.get("sol_kurva"):
+            out["sol_kurva_igar"] = prev["sol_kurva"]
+        elif prev.get("sol_kurva_igar"):
+            out["sol_kurva_igar"] = prev["sol_kurva_igar"]
+        if kurva:
+            out["sol_kurva"] = kurva
+            out["sol_kurva_datum"] = idag
+            out["sol_topp"] = max(p[1] for p in kurva)
+    except Exception as e:
+        print(f"  Solis dagskurva: hoppar över ({type(e).__name__}: {e})")
+
+    # 4) Månad/år/total – ändras långsamt, hämtas högst var 3:e timme
+    try:
+        senast = datetime.fromisoformat(prev["sol_lang_ok"]).timestamp()
+    except Exception:
+        senast = 0
+    if time.time() - senast > 3 * 3600 or not prev.get("sol_dagar"):
+        try:
+            mj = anrop("/v1/api/stationMonth", {"id": sid, "money": "SEK", "month": nu.strftime("%Y-%m")})
+            rader = _lista(mj)
+            if rader:
+                _diag("stationMonth", rader)
+            dagar = {}
+            for r in rader:
+                e = _enhet_kwh(r, "energy")
+                ts = _num(r.get("date"))
+                lbl = str(r.get("dateStr") or r.get("date") or "")
+                m = re.search(r"(\d{4})-(\d{2})-(\d{2})", lbl)
+                if m and e is not None:
+                    dagar[m.group(0)] = round(e, 1)
+                elif e is not None and ts and ts > 1e11:
+                    dagar[datetime.fromtimestamp(ts / 1000, tz).strftime("%Y-%m-%d")] = round(e, 1)
+            if dagar:
+                gamla = prev.get("sol_dagar") or {}
+                gamla.update(dagar)
+                out["sol_dagar"] = {k: gamla[k] for k in sorted(gamla)[-120:]}
+        except Exception as e:
+            print(f"  Solis månad: hoppar över ({type(e).__name__}: {e})")
+        try:
+            yj = anrop("/v1/api/stationYear", {"id": sid, "money": "SEK", "year": nu.strftime("%Y")})
+            rader = _lista(yj)
+            if rader:
+                _diag("stationYear", rader)
+            man = {}
+            for r in rader:
+                e = _enhet_kwh(r, "energy")
+                lbl = str(r.get("dateStr") or r.get("date") or "")
+                m = re.search(r"(\d{4})-(\d{2})", lbl)
+                if m and e is not None:
+                    man[m.group(0)] = round(e, 0)
+            if man:
+                gamla = prev.get("sol_manader") or {}
+                gamla.update(man)
+                out["sol_manader"] = {k: gamla[k] for k in sorted(gamla)[-36:]}
+        except Exception as e:
+            print(f"  Solis år: hoppar över ({type(e).__name__}: {e})")
+        out["sol_lang_ok"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     return out
 
 

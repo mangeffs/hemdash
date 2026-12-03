@@ -101,6 +101,7 @@ svg.spark { width:100%; height:100%; display:block; overflow:visible; }
 /* ===== Lunch / sol ===== */
 .lunch { font-size:1.35rem; line-height:1.25; margin-top:.15rem; }
 .solbig { color:var(--mid); }
+.solspark { height:3.2rem; margin-top:.3rem; }
 
 /* ===== Detaljvy ===== */
 #modal { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; z-index:30; }
@@ -488,10 +489,35 @@ function renderLunch(){
   const c = $("c-lunch"), m = maltidIdag();
   c.innerHTML = `<h3>${IK.fork}Skollunch${MORE}</h3>` + (m ? `<div class="sub">${esc(m.rubrik)}</div><div class="lunch">${esc(m.d.ratt)}</div>` : `<div class="empty">Ingen matsedel hämtad än</div>`);
 }
+/* ---- Solceller: dagskurva (kW över dygnet), idag mot igår ---- */
+function solKurva(w, h, opt){
+  opt = opt||{};
+  const k = DATA.sol_kurva||[], g = DATA.sol_kurva_igar||[];
+  if(k.length<2 && g.length<2) return "";
+  const X0 = opt.fran||4*60, X1 = opt.till||22*60;
+  const mx = Math.max(1, ...k.map(p=>p[1]), ...g.map(p=>p[1]))*1.08;
+  const px = m => ((Math.min(Math.max(m,X0),X1)-X0)/(X1-X0)*w).toFixed(1), py = v => (h-3-v/mx*(h-6)).toFixed(1);
+  const path = pts => pts.filter(p=>p[0]>=X0&&p[0]<=X1).map((p,i)=>(i?"L":"M")+px(p[0])+" "+py(p[1])).join(" ");
+  const fyll = k.length>1 ? path(k)+` L${px(k[k.length-1][0])} ${h} L${px(k[0][0])} ${h} Z` : "";
+  let grid = "";
+  if(opt.axlar){ for(let t=6*60; t<=X1; t+=180) grid += `<line x1="${px(t)}" x2="${px(t)}" y1="0" y2="${h}" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>`; }
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${grid}`+
+    (g.length>1?`<path d="${path(g)}" fill="none" stroke="var(--dim)" stroke-width="1.8" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" opacity=".8"/>`:"")+
+    (fyll?`<path d="${fyll}" fill="var(--mid)" opacity=".22"/><path d="${path(k)}" fill="none" stroke="var(--mid)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`:"")+`</svg>`;
+}
+function solIgar(){
+  const D = DATA.sol_dagar||{}, d = new Date(); d.setDate(d.getDate()-1);
+  const v = D[dKey(d)]; return isNum(v) ? v : null;
+}
 function renderSol(){
   const c = $("c-sol");
-  if(isNum(DATA.sol_nu)) c.innerHTML = `<h3>${IK.sun}Solceller${MORE}</h3><div class="row"><div class="big solbig num">${nf(DATA.sol_nu,2)}<small>kW nu</small></div></div><div class="sub" style="margin-top:.4rem">${nf(DATA.sol_idag,1)} kWh idag</div>`;
-  else c.innerHTML = `<h3>${IK.sun}Solceller${MORE}</h3><div class="empty">Väntar på kopplingen till Solis</div>`;
+  if(!isNum(DATA.sol_nu)){ c.innerHTML = `<h3>${IK.sun}Solceller${MORE}</h3><div class="empty">Väntar på kopplingen till Solis</div>`; return; }
+  const ig = solIgar(), I = DATA.sol_inv||{}, kv = solKurva(200,56);
+  const diff = ig!=null && isNum(DATA.sol_idag) ? `<span class="sub"> · igår ${nf(ig,1)}</span>` : "";
+  c.innerHTML = `<h3>${IK.sun}Solceller${MORE}</h3><div class="row"><div class="big solbig num">${nf(DATA.sol_nu,2)}<small>kW nu</small></div></div>`+
+    `<div class="sub" style="margin-top:.2rem"><span class="num">${nf(DATA.sol_idag,1)}</span> kWh idag${diff}</div>`+
+    (kv?`<div class="solspark">${kv}</div>`:"")+
+    (isNum(I.batt_soc)?`<div class="sub" style="margin-top:.2rem">🔋 ${nf(I.batt_soc,0)} %</div>`:"");
 }
 function renderAll(){ renderTop(); renderAlert(); renderKal(); renderEl(); renderForb(); renderVp(); renderLunch(); renderSol(); if(DET) renderDetalj(); updateVilo(); }
 
@@ -628,7 +654,44 @@ function detVp(){
 
 function detSol(){
   if(!isNum(DATA.sol_nu)) return `<h2>Solceller</h2><div class="sub" style="margin-top:.6rem;font-size:1.15rem">Kopplingen till SolisCloud är inte på plats än. När API-nycklarna från Solis är inlagda visas solproduktion just nu och idag här.</div>`;
-  return `<h2>Solceller</h2><div class="stats"><div class="stat"><div class="l">Just nu</div><div class="v num">${nf(DATA.sol_nu,2)} <small>kW</small></div></div><div class="stat"><div class="l">Idag</div><div class="v num">${nf(DATA.sol_idag,1)} <small>kWh</small></div></div></div>`;
+  const I = DATA.sol_inv||{}, ig = solIgar();
+  const stat = (l,v,u,x) => `<div class="stat"><div class="l">${l}</div><div class="v num">${v} <small>${u}</small></div>${x||""}</div>`;
+  const rad1 = `<div class="stats">`+
+    stat("Just nu", nf(DATA.sol_nu,2), "kW", isNum(DATA.sol_kap)?`<div class="sub">av ${nf(DATA.sol_kap,1)} kW installerat</div>`:"")+
+    stat("Idag", nf(DATA.sol_idag,1), "kWh", ig!=null?`<div class="sub">igår ${nf(ig,1)} kWh</div>`:"")+
+    stat("Denna månad", isNum(DATA.sol_manad)?nf(DATA.sol_manad,0):"–", "kWh")+
+    stat("I år", isNum(DATA.sol_ar)?nf(DATA.sol_ar,0):"–", "kWh")+`</div>`;
+  const toppIdag = isNum(DATA.sol_topp) ? `<span class="sub"> · topp idag ${nf(DATA.sol_topp,1)} kW</span>` : "";
+  const kurva = solKurva(600,160,{axlar:1});
+  const axel = `<div style="position:relative;height:1.1rem;margin-top:.2rem">${[6,9,12,15,18,21].map(h=>`<span style="position:absolute;left:${(h*60-240)/(22*60-240)*100}%;transform:translateX(-50%);font-size:.72rem;color:var(--dim)">${p2(h)}</span>`).join("")}</div>`;
+  const kurvaHtml = kurva ? `<h4>Effekt under dagen${toppIdag}</h4><div class="big-chart" style="height:11rem">${kurva}</div>${axel}<div class="sub" style="margin-top:.2rem"><span style="color:var(--mid)">▬</span> idag &nbsp; <span style="color:var(--dim)">╌</span> igår</div>` : "";
+  // dagar denna månad
+  const nu = new Date(), mk = nu.getFullYear()+"-"+p2(nu.getMonth()+1), dim = new Date(nu.getFullYear(), nu.getMonth()+1, 0).getDate();
+  const D = DATA.sol_dagar||{};
+  const dagar = Array.from({length:dim},(_,i)=>{ const k = mk+"-"+p2(i+1); let v = D[k]; if(k===dKey(nu) && isNum(DATA.sol_idag)) v = DATA.sol_idag; return {v:v==null?null:v, l:i+1, c:"acc"}; });
+  const harDagar = dagar.some(x=>x.v>0);
+  const dagHtml = harDagar ? `<h4>Per dag i ${MAN3[nu.getMonth()]}</h4><div class="big-chart">${bars(dagar,{now:nu.getDate()-1,every:2})}</div>` : "";
+  // månader
+  const M = DATA.sol_manader||{};
+  const mman = Array.from({length:12},(_,i)=>{ const k = nu.getFullYear()+"-"+p2(i+1); let v = M[k]; if(i===nu.getMonth() && isNum(DATA.sol_manad)) v = DATA.sol_manad; return {v:v==null?null:v, l:MAN3[i], c:"acc"}; });
+  const manHtml = mman.some(x=>x.v>0) ? `<h4>Per månad ${nu.getFullYear()}</h4><div class="big-chart">${bars(mman,{now:nu.getMonth(),every:1})}</div>` : "";
+  // växelriktare
+  const rad = (l,v) => `<tr><td>${l}</td><td class="num">${v}</td></tr>`, f = (v,d,u) => isNum(v)?nf(v,d)+" "+u:null;
+  const rows = [
+    isNum(I.batt_soc)&&rad("Batteri", nf(I.batt_soc,0)+" %"+(isNum(I.batt_kw)&&Math.abs(I.batt_kw)>0.05?" · "+(I.batt_kw>0?"laddar ":"urladdar ")+nf(Math.abs(I.batt_kw),2)+" kW":"")),
+    isNum(I.hus_kw)&&rad("Husets förbrukning (Solis)", f(I.hus_kw,2,"kW")),
+    isNum(I.nat_kw)&&rad("Nät", (I.nat_kw>0?"säljer ":"köper ")+nf(Math.abs(I.nat_kw),2)+" kW"),
+    isNum(I.dc_kw)&&rad("Växelriktare, effekt", f(I.dc_kw,2,"kW")),
+    isNum(I.temp)&&rad("Växelriktare, temperatur", f(I.temp,0,"°C")),
+    ...(I.strangar||[]).map(s=>rad("Panelsträng "+s[0], nf(s[1],0)+" V · "+nf(s[2],1)+" A · "+nf(s[1]*s[2]/1000,2)+" kW")),
+    isNum(I.kopt_tot)&&rad("Köpt från nätet totalt", f(I.kopt_tot,0,"kWh")),
+    isNum(I.salt_tot)&&rad("Sålt till nätet totalt", f(I.salt_tot,0,"kWh")),
+    isNum(DATA.sol_tot)&&rad("Producerat totalt", f(DATA.sol_tot,0,"kWh")),
+    isNum(DATA.sol_inkomst_idag)&&rad("Värde idag (Solis)", f(DATA.sol_inkomst_idag,1,"kr")),
+  ].filter(Boolean);
+  const tab = rows.length ? `<h4>Detaljer</h4><table class="kvt">${rows.join("")}</table>` : "";
+  const up = DATA.sol_ok ? `<div class="sub" style="margin-top:.6rem">Hämtat från SolisCloud ${new Date(DATA.sol_ok).toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})}</div>` : "";
+  return `<h2>Solceller</h2>${rad1}${kurvaHtml}${dagHtml}${manHtml}${tab}${up}`;
 }
 
 /* Soltider mot gårdagen: +/- minuter (grönt när det blir ljusare) */
