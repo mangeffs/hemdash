@@ -1,0 +1,638 @@
+{
+"10": [
+"Return line (BT3)",
+"°C"
+],
+"10613": [
+"Activate SG Ready via API",
+""
+],
+"10686": [
+"Error code linbus (pump 1)",
+"V"
+],
+"10894": [
+"Hot water start (BT5)",
+"°C"
+],
+"10905": [
+"Pump: Heating medium (GP1)",
+""
+],
+"11": [
+"Hot water top (BT7)",
+"°C"
+],
+"12": [
+"Hot water char­ging (BT6)",
+"°C"
+],
+"14950": [
+"Oper­ating prior­ity (EB100-EP14)",
+""
+],
+"15": [
+"Con­denser sensor supply line (BT12)",
+"°C"
+],
+"16": [
+"Discharge (BT14)",
+"°C"
+],
+"17": [
+"Liquid line (BT15)",
+"°C"
+],
+"1708": [
+"Calcu­lated supply climate system 1",
+"°C"
+],
+"1755": [
+"Total run time addi­tional heat",
+"h"
+],
+"1756": [
+"Power inter­nal addi­tional heat",
+"kW"
+],
+"1760": [
+"Oper­ating mode internal add. heat",
+""
+],
+"1839": [
+"NeedHwCpr",
+""
+],
+"1841": [
+"NeedHwAdd",
+""
+],
+"1842": [
+"NeedHeatCpr",
+""
+],
+"1843": [
+"NeedHeatAdd",
+""
+],
+"1865": [
+"Op. time el. add. heat for hot water",
+"h"
+],
+"19": [
+"Suction gas (BT17)",
+"°C"
+],
+"1959": [
+"Compres­sor starter",
+""
+],
+"1961": [
+"Total run time compres­sor",
+"h"
+],
+"1963": [
+"Total run time compres­sor hot water",
+"h"
+],
+"1965": [
+"Oper­ating mode com­pressor",
+""
+],
+"1975": [
+"Heating medium pump speed (GP1)",
+"%"
+],
+"2002": [
+"Diver­ter valve hot water (QN10)",
+""
+],
+"21006": [
+"Diff. pr. airflow (BP15)",
+"Pa"
+],
+"22": [
+"Från­luft (BT20)",
+"°C"
+],
+"22130": [
+"Instant­aneous used power",
+"W"
+],
+"22560": [
+"Re­ceived posi­tion (QN10)",
+""
+],
+"23": [
+"Av­luft (BT21)",
+"°C"
+],
+"24385": [
+"Inverter Output Power",
+"W"
+],
+"24386": [
+"Outdoor Unit Power Consumption",
+"W"
+],
+"24391": [
+"Electrical additional input power estimation",
+"W"
+],
+"24471": [
+"Calc. power from compressor based on flow sensor (BR-6049)",
+"kW"
+],
+"24982": [
+"Thermal output",
+"kW"
+],
+"25123": [
+"Average indoor temper­ature [°C]",
+"°C"
+],
+"25133": [
+"Pro­duced energy - Heating (incl. addi­tional heater) [kWh]",
+"kWh"
+],
+"25134": [
+"Pro­duced energy - Hot water (incl. addi­tional heater) [kWh]",
+"kWh"
+],
+"25135": [
+"Pro­duced energy - Cooling [kWh]",
+"kWh"
+],
+"25136": [
+"Pro­duced energy - Pool (incl. addi­tional heater) [kWh]",
+"kWh"
+],
+"25137": [
+"Used energy - Heating (excl. addi­tional heater) [kWh]",
+"kWh"
+],
+"25138": [
+"Used energy - Hot water (excl. addi­tional heater) [kWh]",
+"kWh"
+],
+"25139": [
+"Used energy - Cooling [kWh]",
+"kWh"
+],
+"25140": [
+"Used energy - Pool (excl. addi­tional heater) [kWh]",
+"kWh"
+],
+"25141": [
+"Used energy - Heating (only addi­tional heater) [kWh]",
+"kWh"
+],
+"25142": [
+"Used energy - Hot water (only addi­tional heater) [kWh]",
+"kWh"
+],
+"25143": [
+"Used energy - Pool (only addi­tional heater) [kWh]",
+"kWh"
+],
+"25154": [
+"Energy log - Pro­duced energy for heating over the past hour",
+"kWh"
+],
+"25155": [
+"Energy log - Pro­duced energy for hot water over the past hour",
+"kWh"
+],
+"25158": [
+"Energy log - Used energy for heating over the past hour",
+"kWh"
+],
+"25159": [
+"Energy log - Used energy for hot water over the past hour",
+"kWh"
+],
+"25162": [
+"Energy log - Used energy by addi­tional heater for heating over the past hour",
+"kWh"
+],
+"25163": [
+"Energy log - Used energy by addi­tional heater for hot water over the past hour",
+"kWh"
+],
+"25165": [
+"Energy log - Current power consump­tion",
+"kW"
+],
+"25166": [
+"Energy log - Current power consump­tion, com­ponents",
+"kW"
+],
+"254": [
+"Invert­er drive status",
+""
+],
+"25627": [
+"Type (MCB)",
+""
+],
+"258": [
+"Re­quested compres­sor fre­quency",
+"Hz"
+],
+"260": [
+"Inverter alarm code",
+""
+],
+"261": [
+"Inverter fault code",
+""
+],
+"26407": [
+"Type (ZAB)",
+""
+],
+"26411": [
+"Op. time el. add. heat for heating",
+"h"
+],
+"26557": [
+"Diff. pr. airflow (BP16)",
+"Pa"
+],
+"26945": [
+"Airflow (BP16)",
+"m³/h"
+],
+"27233": [
+"Rapid water heating",
+""
+],
+"27335": [
+"System power consump­tion",
+"kW"
+],
+"27378": [
+"Heating, com­pressor only",
+"kWh"
+],
+"27379": [
+"Hot water, com­pressor only",
+"kWh"
+],
+"27382": [
+"Heating, includ­ing int. add. heat",
+"kWh"
+],
+"27383": [
+"Hot water, includ­ing int. add. heat",
+"kWh"
+],
+"27963": [
+"Maximum allowable calculated supply",
+"°C"
+],
+"28392": [
+"Tot. production",
+"kWh"
+],
+"28393": [
+"Tot. consumption",
+"kWh"
+],
+"29669": [
+"Power Limitation value",
+"kW"
+],
+"29670": [
+"Power Limitation ID",
+""
+],
+"29699": [
+"Power demand at DOT",
+"kW"
+],
+"29972": [
+"Hot water amount",
+"min"
+],
+"30337": [
+"Smart control",
+""
+],
+"30338": [
+"Hot water demand",
+""
+],
+"32104": [
+"Maximum allowable calculated supply EQ",
+"°C"
+],
+"32628": [
+"Hot water temp­erature",
+"°C"
+],
+"32818": [
+"Hot water demand priority",
+""
+],
+"32830": [
+"OHPCF process state",
+""
+],
+"32833": [
+"OHPCF extra hot water status",
+""
+],
+"32839": [
+"OHPCF status",
+""
+],
+"33405": [
+"id:33405",
+""
+],
+"3375": [
+"Alarm number",
+""
+],
+"33903": [
+"CS 1 Estimated solar factor",
+""
+],
+"33911": [
+"CS 1 Daily solar factor",
+""
+],
+"33925": [
+"Solar factor conditions",
+""
+],
+"33926": [
+"Solar factor start time",
+""
+],
+"33927": [
+"Solar factor stop time",
+""
+],
+"34275": [
+"Status",
+""
+],
+"34276": [
+"Status",
+""
+],
+"34277": [
+"Status",
+""
+],
+"34278": [
+"Status",
+""
+],
+"34279": [
+"Status",
+""
+],
+"34280": [
+"Status",
+""
+],
+"34281": [
+"Status",
+""
+],
+"34282": [
+"Status",
+""
+],
+"34283": [
+"Status",
+""
+],
+"34284": [
+"Status",
+""
+],
+"34285": [
+"Status",
+""
+],
+"34286": [
+"Status",
+""
+],
+"34287": [
+"Status",
+""
+],
+"34288": [
+"Status",
+""
+],
+"34289": [
+"Status",
+""
+],
+"34942": [
+"Crankcase heater state",
+""
+],
+"3671": [
+"Heating offset climate system 1",
+""
+],
+"3830": [
+"Venti­lation mode",
+""
+],
+"4": [
+"Current outdoor temper­ature (BT1)",
+"°C"
+],
+"4040": [
+"Night cooling 1",
+""
+],
+"4041": [
+"Start temper­ature night cooling 1",
+"°C"
+],
+"4564": [
+"More hot water",
+""
+],
+"4789": [
+"Activated (Smart Price Adaption)",
+""
+],
+"48": [
+"High pres­sure switch (BP1)",
+""
+],
+"49": [
+"Low pres­sure switch (BP2)",
+""
+],
+"49401": [
+"Påverkar klimatsystem: Klimatsystem 1",
+""
+],
+"54": [
+"Average temper­ature (BT1)",
+"°C"
+],
+"55000": [
+"Priority",
+""
+],
+"55021": [
+"Pump: Heating medium (GP1)",
+"%"
+],
+"55027": [
+"Int elec add heat",
+""
+],
+"55062": [
+"Soft­ware version, larger",
+""
+],
+"55063": [
+"Soft­ware version, smaller",
+""
+],
+"55064": [
+"Soft­ware version, revi­sion",
+""
+],
+"56150": [
+"All sub units oper­ating prio",
+""
+],
+"56152": [
+"Start addition DM",
+"DM"
+],
+"58": [
+"Flow sensor (BF1)",
+"l/min"
+],
+"5927": [
+"Current compres­sor fre­quency",
+"Hz"
+],
+"5952": [
+"Exhaust air fan speed (GQ2)",
+"%"
+],
+"605": [
+"Total op. time compr. cooling",
+"h"
+],
+"61561": [
+"Wifi Network Strength",
+"%"
+],
+"61566": [
+"Modbus/TCP Enabled",
+""
+],
+"61567": [
+"Date and time NTP sync",
+""
+],
+"61580": [
+"Zigbee Channel",
+""
+],
+"61597": [
+"Public Rest API Enabled",
+""
+],
+"61598": [
+"Public Rest API Read-only",
+""
+],
+"63147": [
+"Public Rest API IP Address Restriction",
+""
+],
+"661": [
+"Com­pressor restric­tions­",
+""
+],
+"6862": [
+"Blocking (EP20)",
+""
+],
+"6870": [
+"Close shunt (EP20)",
+""
+],
+"6994": [
+"Hi press (BP9)",
+"bar"
+],
+"7086": [
+"More hot water",
+""
+],
+"781": [
+"Degree minutes",
+"DM"
+],
+"7971": [
+"Electronic expansion valve",
+""
+],
+"8": [
+"Supply line (BT2)",
+"°C"
+],
+"8042": [
+"High pressure (BP9 dew)",
+"°C"
+],
+"8043": [
+"Low pressure (BP8 dew)",
+"°C"
+],
+"8080": [
+"Total oper. time compr. heating",
+"h"
+],
+"8116": [
+"Flow linbus (pump 1)",
+"l/min"
+],
+"8121": [
+"In­creased venti­lation 1",
+""
+],
+"8303": [
+"Fre­quency linbus (pump 1)",
+"rpm"
+],
+"8307": [
+"Counter-pres­sure Linbus (Pump 1)",
+"bar"
+],
+"8315": [
+"Power supply linbus (pump 1)",
+"W"
+],
+"8319": [
+"Main voltage linbus (pump 1)",
+"V"
+],
+"8982": [
+"Away mode status",
+""
+],
+"94": [
+"Low press (BP8)",
+"bar"
+]
+}
