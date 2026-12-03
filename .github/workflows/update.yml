@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -29,6 +29,15 @@ jobs:
         run: |
           curl -sf "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/data.json" -o data.json || echo '{}' > data.json
 
+      - name: Förbered långtidsarkivet (egen gren "arkiv")
+        run: |
+          URL="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          if git ls-remote --exit-code --heads "$URL" arkiv >/dev/null 2>&1; then
+            git clone --quiet --branch arkiv --depth 1 "$URL" arkiv_repo
+          else
+            mkdir arkiv_repo && cd arkiv_repo && git init -q -b arkiv && git remote add origin "$URL"
+          fi
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -44,7 +53,16 @@ jobs:
           TIBBER_TOKEN: ${{ secrets.TIBBER_TOKEN }}
           ICAL_URL: ${{ secrets.ICAL_URL }}
           DRIVE_MAPP: ${{ secrets.DRIVE_MAPP }}
+          ARKIV_DIR: arkiv_repo
         run: python fetch_data.py
+
+      - name: Spara arkivet (påverkar inte sidan om det skulle fela)
+        continue-on-error: true
+        run: |
+          cd arkiv_repo
+          git config user.name "hemdash"; git config user.email "hemdash@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -q -m "Arkiv $(date -u +%F\ %H:%M)" && git push -q origin arkiv; }
 
       - name: Bygg sidan
         run: |
