@@ -159,9 +159,16 @@ svg.spark { width:100%; height:100%; display:block; overflow:visible; }
 /* ===== Vilolage ===== */
 #vilo { position:fixed; inset:0; z-index:40; background:var(--bg); display:none; align-items:center; justify-content:center; flex-direction:column; gap:1.2rem; text-align:center; overflow:hidden; }
 #vilo.on { display:flex; }
-.bg { position:absolute; inset:0; background-size:cover; background-position:center; opacity:0; transition:opacity 2s; }
+.bg { position:absolute; inset:0; opacity:0; transition:opacity 2s; overflow:hidden; }
+.bg i { position:absolute; inset:0; background-position:center; background-repeat:no-repeat; }
+.bg .bk { background-size:cover; }
+.bg.hel .bk { filter:blur(28px) brightness(.55); transform:scale(1.15); }
+.bg .bf { background-size:cover; }
+.bg.hel .bf { background-size:contain; }
 .bg.on { opacity:1; }
 #vilo .shade { position:absolute; inset:0; background:radial-gradient(ellipse at center, rgba(0,0,0,.35), rgba(0,0,0,.65)); display:none; }
+#vfoto { position:absolute; left:1.6rem; bottom:1.3rem; z-index:3; color:rgba(255,255,255,.88); font-size:1.15rem; text-shadow:0 1px 8px rgba(0,0,0,.8); display:none; }
+#vilo.foto #vfoto { display:block; }
 #vilo.foto .shade { display:block; }
 #vilo .in { position:relative; z-index:2; display:flex; flex-direction:row; align-items:center; justify-content:center; gap:5rem; padding:0 2rem; }
 #vmain { display:flex; flex-direction:column; align-items:center; gap:1rem; }
@@ -214,7 +221,8 @@ body[data-tema="natt"] #vclock { font-size:10rem; } body[data-tema="natt"] #vilo
 <div id="modal" data-act="close"><div class="sheet" id="sheet"></div></div>
 
 <div id="vilo" data-act="vaken">
-  <div class="bg" id="bg1"></div><div class="bg" id="bg2"></div><div class="shade"></div>
+  <div class="bg" id="bg1"><i class="bk"></i><i class="bf"></i></div><div class="bg" id="bg2"><i class="bk"></i><i class="bf"></i></div><div class="shade"></div>
+  <div id="vfoto"></div>
   <div class="in"><div id="vmain"><div id="vclock" class="num"></div><div id="vdate"></div><div id="vinfo"></div></div><div id="vagenda"></div></div>
 </div>
 
@@ -827,7 +835,11 @@ function visaBild(){
   if(!BILDER.length) return;
   const url = BILDER[bildIx%BILDER.length]; bildIx++;
   const im = new Image();
-  im.onload = ()=>{ const a = $(bildAkt%2?"bg2":"bg1"), b = $(bildAkt%2?"bg1":"bg2"); a.style.backgroundImage = `url("${url}")`; a.classList.add("on"); b.classList.remove("on"); bildAkt++; };
+  const fid = (url.match(/\/d\/([\w-]+)/)||[])[1], inf = (DATA.bilder_info||{})[fid]||{};
+  im.onload = ()=>{ const fo = $("vfoto"); if(fo){ const d = inf.d ? new Date(inf.d+"T12:00:00").toLocaleDateString("sv-SE",{day:"numeric",month:"long",year:"numeric"}) : ""; fo.textContent = [d, inf.p].filter(Boolean).join(" · "); }
+    const a = $(bildAkt%2?"bg2":"bg1"), b = $(bildAkt%2?"bg1":"bg2"); const u = `url("${url}")`, kv = im.width/im.height, sk = innerWidth/innerHeight;
+    a.querySelector(".bk").style.backgroundImage = u; a.querySelector(".bf").style.backgroundImage = u;
+    a.classList.toggle("hel", Math.abs(Math.log(kv/sk)) > 0.2);   /* avviker bilden från skärmformatet: visa hela, med suddig bakgrund */ a.classList.add("on"); b.classList.remove("on"); bildAkt++; };
   im.onerror = ()=>{ bildSkift = 0; };
   im.src = url;
 }

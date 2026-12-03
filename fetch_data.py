@@ -649,31 +649,109 @@ def drive_mappar():
     return mappar
 
 
-def drive_bilder_en(lank):
+def _datum_fran_filnamn(namn):
+    """IMG_20190614_153012.jpg, PXL_20210614_..., 2019-06-14 15.30.12.jpg …"""
+    m = re.search(r"(?<!\d)((?:19|20)\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?!\d)", namn)
+    return f"{m.group(1)}-{m.group(2)}-{m.group(3)}" if m else None
+
+
+def _plats(lat, lon, cache, budget):
+    """Ortnamn för koordinater via BigDataCloud (gratis, ingen nyckel). Cachas på ~1 km."""
+    nyckel = f"{lat:.2f},{lon:.2f}"
+    if nyckel in cache:
+        return cache[nyckel]
+    if budget[0] <= 0:
+        return None
+    budget[0] -= 1
+    try:
+        j = http("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=%s&longitude=%s&localityLanguage=sv" % (lat, lon))
+        ort = j.get("locality") or j.get("city") or j.get("principalSubdivision") or ""
+        land = j.get("countryName") or ""
+        if land.lower().startswith("sverige") or land.lower() == "sweden":
+            land = ""
+        txt = ", ".join(x for x in (ort, land) if x)
+    except Exception as e:
+        print(f"  Ortnamn: misslyckades ({type(e).__name__})")
+        return None
+    cache[nyckel] = txt
+    return txt
+
+
+def drive_bilder_en(lank, cache, budget):
+    import random
     m = re.search(r"folders/([\w-]+)", lank) or re.search(r"[?&]id=([\w-]+)", lank)
     mapp = m.group(1) if m else lank
-    req = urllib.request.Request("https://drive.google.com/embeddedfolderview?id=" + mapp,
-                                 headers={"User-Agent": "Mozilla/5.0 " + UA})
-    html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
-    ids = []
-    for fid, titel in re.findall(r'id="entry-([\w-]+)".{0,800}?flip-entry-title">([^<]+)<', html, re.S):
-        if re.search(r"\.(jpe?g|png|webp|heic)$", titel.strip(), re.I) and fid not in ids:
-            ids.append(fid)
-    if not ids:
+    nyckel = os.environ.get("GOOGLE_API_KEY", "").strip()
+    filer = []   # (id, namn, datum, lat, lon)
+    if nyckel:   # Drive API: ger även EXIF (datum, GPS) – kräver API-nyckel
+        try:
+            token = ""
+            for _ in range(10):
+                q = urllib.parse.urlencode({
+                    "q": f"'{mapp}' in parents and mimeType contains 'image/' and trashed=false",
+                    "fields": "nextPageToken,files(id,name,imageMediaMetadata(time,location))",
+                    "pageSize": 1000, "key": nyckel, **({"pageToken": token} if token else {})})
+                j = http("https://www.googleapis.com/drive/v3/files?" + q)
+                for f in j.get("files", []):
+                    im = f.get("imageMediaMetadata") or {}
+                    t = str(im.get("time") or "")
+                    dm = re.match(r"(\d{4}):(\d{2}):(\d{2})", t)
+                    datum = f"{dm.group(1)}-{dm.group(2)}-{dm.group(3)}" if dm else _datum_fran_filnamn(f.get("name", ""))
+                    loc = im.get("location") or {}
+                    filer.append((f["id"], f.get("name", ""), datum, loc.get("latitude"), loc.get("longitude")))
+                token = j.get("nextPageToken")
+                if not token:
+                    break
+        except Exception as e:
+            print(f"  Drive API misslyckades ({type(e).__name__}: {e}) – provar utan nyckel")
+            filer = []
+    if not filer:
+        req = urllib.request.Request("https://drive.google.com/embeddedfolderview?id=" + mapp,
+                                     headers={"User-Agent": "Mozilla/5.0 " + UA})
+        html = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", "replace")
+        sedda = set()
+        for fid, titel in re.findall(r'id="entry-([\w-]+)".{0,800}?flip-entry-title">([^<]+)<', html, re.S):
+            if re.search(r"\.(jpe?g|png|webp|heic)$", titel.strip(), re.I) and fid not in sedda:
+                sedda.add(fid)
+                filer.append((fid, titel.strip(), _datum_fran_filnamn(titel), None, None))
+    if not filer:
         raise RuntimeError("hittade inga bilder (är mappen delad som 'Alla med länken'?)")
-    return ["https://lh3.googleusercontent.com/d/" + i + "=w1600" for i in ids[:80]]
+    if len(filer) > 150:   # stora album: slumpat urval vid varje körning
+        filer = random.sample(filer, 150)
+    urls, info = [], {}
+    for fid, namn, datum, lat, lon in filer:
+        urls.append("https://lh3.googleusercontent.com/d/" + fid + "=w1600")
+        rad = {}
+        if datum:
+            rad["d"] = datum
+        if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+            ort = _plats(lat, lon, cache, budget)
+            if ort:
+                rad["p"] = ort
+        if rad:
+            info[fid] = rad
+    return urls, info
 
 
 def drive_bilder():
-    ut = []
+    try:
+        prev = json.load(open(OUT, encoding="utf-8"))
+    except Exception:
+        prev = {}
+    cache = dict(prev.get("plats_cache") or {})
+    budget = [25]   # högst 25 nya ortnamnsuppslag per körning
+    ut, info = [], {}
     for namn, lank in drive_mappar():
         try:
-            ut.append({"namn": namn, "bilder": drive_bilder_en(lank)})
+            urls, i = drive_bilder_en(lank, cache, budget)
+            ut.append({"namn": namn, "bilder": urls})
+            info.update(i)
         except Exception as e:
             print(f"  Bilder, mappen '{namn}': misslyckades ({type(e).__name__}: {e})")
     if not ut:
         raise RuntimeError("inga bilder kunde hämtas")
-    return {"bilder_mappar": ut, "bilder": []}
+    print(f"  Bilder: {sum(len(x['bilder']) for x in ut)} st, {len(info)} med datum/plats, {sum(1 for v in info.values() if 'p' in v)} med plats")
+    return {"bilder_mappar": ut, "bilder": [], "bilder_info": info, "plats_cache": cache}
 
 
 # ---------------- Värmepumpens kostnad (uppskattad) ----------------

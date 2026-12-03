@@ -116,3 +116,11 @@ eller är fel. En frånluftspump har inte alla givare som en bergvärmepump.
 Varje timme sparas en rad med alla råvärden från värmepumpen (samtliga numeriska parametrar), Solis (anläggning och växelriktare), Tibber-pris och utetemperatur. Gårdagens solkurva (5-minutersupplösning) sparas en gång per dygn.
 Filerna ligger på en egen gren, `arkiv`, i repot: `ÅÅÅÅ/MM/DD.jsonl` (en fil per dag, ca 45 kB före komprimering) samt `nibe_parametrar.json` som förklarar vad varje parameter-id betyder.
 Grenen påverkar inte webbsidan. Kräver att workflowet har `contents: write` (finns i `update-workflow.yml`).
+
+
+## Datum och plats på skärmsläckarens bilder
+
+Nere i vänstra hörnet visas datum och, om det finns, ort.
+- **Datum** hämtas ur bildens EXIF-tid, annars ur filnamnet (t.ex. `IMG_20190614_…`).
+- **Plats** kräver GPS i bilden och en Google API-nyckel (hemlighet `GOOGLE_API_KEY`): Google Cloud Console → skapa projekt → aktivera "Google Drive API" → Credentials → API key (begränsa den gärna till Drive API). Ortnamnet slås upp via BigDataCloud och sparas så att det bara görs en gång per plats.
+- Ändra du storlek på bilderna: se till att programmet **behåller EXIF/metadata**, annars försvinner datum och GPS.
