@@ -83,6 +83,14 @@ def nibe():
         if isinstance(v, (int, float)) and v > -30000:   # -32768 = givare saknas
             extra[key] = round(v, 2)
     out["nibe"] = extra
+    alla, meta = {}, {}
+    for p in allpts:
+        v = p.get("value")
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v > -30000:
+            pid = str(p["parameterId"])
+            alla[pid] = round(v, 2)
+            meta[pid] = [p.get("parameterName"), p.get("parameterUnit", "")]
+    out["_arkiv_nibe"], out["_arkiv_nibe_meta"] = alla, meta
     missing = [k for k in NIBE_MAP if k not in out]
     if missing:
         print(f"Nibe: hittade inte {', '.join(missing)}. Pumpen rapporterar:")
@@ -143,6 +151,14 @@ def _enhet_kwh(d, falt, enhetsfalt=None):
     return v
 
 
+_IDRE = re.compile(r"([a-z](Id|Sn)$)|(^(id|sn|lat|lon|latitude|longitude|phone|zip)$)|((?i:time|stamp|date))")
+
+
+def _siffror(d):
+    """Numeriska fält utan identifierare/tider (för arkivet och loggen)."""
+    return {k: v for k, v in d.items() if isinstance(v, (int, float)) and not isinstance(v, bool) and not _IDRE.search(k)}
+
+
 def _diag(namn, obj):
     """Skriv bara ut numeriska fält (inga serienummer, namn eller adresser) – loggen är offentlig."""
     try:
@@ -198,6 +214,7 @@ def solis():
     j = solis_post("/v1/api/userStationList", {"pageNo": 1, "pageSize": 10})
     st = j["data"]["page"]["records"][0]
     _diag("station", st)
+    out["_arkiv_sol_st"] = {k: v for k, v in _siffror(st).items() if v != 0}
     sid = st.get("id")
     kw = _kw(st.get("power"), st.get("powerStr") or "kW")
     if kw is not None:
@@ -262,6 +279,7 @@ def solis():
             x["strangar"] = strangar
         if x.get("dc_kw") is not None and str(det.get("pacStr") or det.get("pacUnit") or "").lower() == "w":
             x["dc_kw"] = round(x["dc_kw"] / 1000, 2)
+        out["_arkiv_sol_inv"] = {k: v for k, v in _siffror(det).items() if v != 0}
         if x:
             out["sol_inv"] = x
         # fel/varningar (bara antal – inga detaljer i offentlig logg)
@@ -740,6 +758,58 @@ def sol_varde(data, prishour, nu_ts, exp=None):
     data["sol_varde_fran"] = min(tim)[:10]
 
 
+# ---------------- Långtidsarkiv (separat gren i repot) ----------------
+def arkiv(data, ark, nu_ts):
+    """En rad per timme med råvärden från Nibe/Solis/Tibber, för framtida funktioner.
+    Skrivs till ARKIV_DIR/ÅÅÅÅ/MM/DD.jsonl (workflowet committar till grenen 'arkiv')."""
+    rot = os.environ.get("ARKIV_DIR")
+    if not rot or not ark:
+        return
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Europe/Stockholm")
+    d = datetime.fromtimestamp(nu_ts, tz)
+    fil = os.path.join(rot, f"{d:%Y}", f"{d:%m}", f"{d:%d}.jsonl")
+    os.makedirs(os.path.dirname(fil), exist_ok=True)
+    forsta_pa_dagen = not os.path.exists(fil)
+    timme = d.strftime("%Y-%m-%dT%H")
+    if not forsta_pa_dagen:
+        with open(fil, encoding="utf-8") as f:
+            rader = f.read().strip().splitlines()
+        if rader and json.loads(rader[-1]).get("h") == timme:
+            return
+    rad = {"h": timme, "t": datetime.fromtimestamp(nu_ts, timezone.utc).isoformat(timespec="seconds")}
+    if ark.get("_arkiv_nibe"):
+        rad["nibe"] = ark["_arkiv_nibe"]
+    sol = {}
+    if ark.get("_arkiv_sol_st"):
+        sol["st"] = ark["_arkiv_sol_st"]
+    if ark.get("_arkiv_sol_inv"):
+        sol["inv"] = ark["_arkiv_sol_inv"]
+    if sol:
+        rad["sol"] = sol
+    tib = {k: data[k] for k in ("pris_nu", "pris_niva") if data.get(k) is not None}
+    if tib:
+        rad["tibber"] = tib
+    ute = data.get("ute_varme")
+    if ute is not None:
+        rad["ute"] = ute
+    if forsta_pa_dagen and data.get("sol_kurva_igar"):   # gårdagens solkurva (5-min) sparas en gång
+        rad["sol_kurva_igar"] = data["sol_kurva_igar"]
+    with open(fil, "a", encoding="utf-8") as f:
+        f.write(json.dumps(rad, ensure_ascii=False, separators=(",", ":")) + "\n")
+    meta = ark.get("_arkiv_nibe_meta")
+    if meta:
+        mf = os.path.join(rot, "nibe_parametrar.json")
+        try:
+            gam = json.load(open(mf, encoding="utf-8"))
+        except Exception:
+            gam = {}
+        if any(k not in gam for k in meta):
+            gam.update({k: v for k, v in meta.items() if k not in gam})
+            json.dump(gam, open(mf, "w", encoding="utf-8"), ensure_ascii=False, indent=0, sort_keys=True)
+    print(f"Arkiv: rad sparad ({os.path.getsize(fil)} B i dagens fil)")
+
+
 # ---------------- Huvudprogram ----------------
 def main():
     if "--list" in sys.argv:
@@ -752,7 +822,7 @@ def main():
     except Exception:
         data = {}
 
-    ok_nu, prishour, exp_nu = set(), {}, None
+    ok_nu, prishour, exp_nu, ark = set(), {}, None, {}
     for name, needs, fn in (
         ("Nibe", ("MYUPLINK_CLIENT_ID", "MYUPLINK_CLIENT_SECRET"), nibe),
         ("Solis", ("SOLIS_KEY_ID", "SOLIS_KEY_SECRET"), solis),
@@ -775,6 +845,8 @@ def main():
         try:
             res = fn()
             prishour = res.pop("_prishour", None) or prishour
+            for kk in [kk for kk in res if kk.startswith("_arkiv")]:
+                ark[kk] = res.pop(kk)
             exphour = res.pop("_exphour", None)
             if exphour is not None:
                 exp_nu = exphour
@@ -807,6 +879,11 @@ def main():
             hist.setdefault(nyckel, []).append([nu, v])
     for nyckel in list(hist):
         hist[nyckel] = [p for p in hist[nyckel] if p[0] > nu - 26 * 3600][-200:]
+
+    try:
+        arkiv(data, ark, nu)
+    except Exception as e:
+        print(f"Arkiv: misslyckades ({type(e).__name__}: {e})")
 
     data["uppdaterad"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     json.dump(data, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=2)

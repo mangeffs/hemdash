@@ -110,3 +110,9 @@ eller är fel. En frånluftspump har inte alla givare som en bergvärmepump.
 - **Flera bildmappar**: `DRIVE_MAPP` kan innehålla flera mappar, en per rad: `Semester=https://drive.google.com/drive/folders/...` (eller bara länken, då heter mappen "Mapp 1", "Mapp 2" ...). Alla mappar blandas på skärmsläckaren. Tryck på ⚙️ i översta raden för att slå av och på enskilda mappar (valet sparas på surfplattan). Bara bilder direkt i mappen räknas, inte undermappar.
 - **🎵 och 🛒**: knappar som öppnar YouTube Music och Google Keep (appen på Android). Länkarna står överst i `index.html` (`CONFIG.musik`, `CONFIG.inkop`). Klistra in länken till er delade Keep-lista i `CONFIG.inkop` om ni vill. Bluetooth-högtalaren parar ni i Androids inställningar.
 - **Soltider**: i väderdetaljen visas soluppgång, solnedgång och dagens längd med +/- minuter mot gårdagen.
+
+## Långtidsarkiv (för framtida funktioner)
+
+Varje timme sparas en rad med alla råvärden från värmepumpen (samtliga numeriska parametrar), Solis (anläggning och växelriktare), Tibber-pris och utetemperatur. Gårdagens solkurva (5-minutersupplösning) sparas en gång per dygn.
+Filerna ligger på en egen gren, `arkiv`, i repot: `ÅÅÅÅ/MM/DD.jsonl` (en fil per dag, ca 45 kB före komprimering) samt `nibe_parametrar.json` som förklarar vad varje parameter-id betyder.
+Grenen påverkar inte webbsidan. Kräver att workflowet har `contents: write` (finns i `update-workflow.yml`).
