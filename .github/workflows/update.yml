@@ -53,6 +53,7 @@ jobs:
           TIBBER_TOKEN: ${{ secrets.TIBBER_TOKEN }}
           ICAL_URL: ${{ secrets.ICAL_URL }}
           DRIVE_MAPP: ${{ secrets.DRIVE_MAPP }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           ARKIV_DIR: arkiv_repo
         run: python fetch_data.py
 
