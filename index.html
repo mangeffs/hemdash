@@ -677,6 +677,12 @@ function detSol(){
   const manHtml = mman.some(x=>x.v>0) ? `<h4>Per månad ${nu.getFullYear()}</h4><div class="big-chart">${bars(mman,{now:nu.getMonth(),every:1})}</div>` : "";
   // växelriktare
   const rad = (l,v) => `<tr><td>${l}</td><td class="num">${v}</td></tr>`, f = (v,d,u) => isNum(v)?nf(v,d)+" "+u:null;
+  const V = DATA.sol_varde, kr = x => x ? nf(x.kr,x.kr<10?1:0)+" kr" : "–";
+  const varde = V ? `<h4>Värde till ditt elpris</h4><div class="stats">`+
+    stat("Idag", nf(V.idag.kr,V.idag.kr<10?1:0), "kr")+stat("Igår", (DATA.sol_varde_fran||"")>dKey(new Date(Date.now()-864e5)) ? "–" : nf(V.igar.kr,V.igar.kr<10?1:0), "kr")+
+    stat("Veckan", nf(V.vecka.kr,0), "kr")+stat("Månaden", nf(V.manad.kr,0), "kr")+`</div>`+
+    (DATA.sol_varde_export ? `<div class="sub" style="margin:.4rem 0">Idag: <b class="num">${nf(V.idag.eget,1)} kWh</b> användes själv (sparade ${nf(V.idag.kr_eget,V.idag.kr_eget<10?1:0)} kr) · <b class="num">${nf(V.idag.salt,1)} kWh</b> såldes (${nf(V.idag.kr_salt,V.idag.kr_salt<10?1:0)} kr)${V.idag.kwh>0?` · egenanvändning ${nf(V.idag.eget/V.idag.kwh*100,0)} %`:""}</div>` : "")+
+    `<div class="sub">Timme för timme: producerad el ${DATA.sol_varde_export?"värderad till Tibbers totalpris när du använder den själv (sparad inköpskostnad) och till säljpriset när den såldes (enligt elmätaren).":"värderad till Tibbers totalpris, som om all el användes själv (ingen försäljningsdata från elmätaren)."} Räknat från ${DATA.sol_varde_fran||"–"}.</div>` : "";
   const rows = [
     isNum(I.batt_soc)&&rad("Batteri", nf(I.batt_soc,0)+" %"+(isNum(I.batt_kw)&&Math.abs(I.batt_kw)>0.05?" · "+(I.batt_kw>0?"laddar ":"urladdar ")+nf(Math.abs(I.batt_kw),2)+" kW":"")),
     isNum(I.hus_kw)&&rad("Husets förbrukning (Solis)", f(I.hus_kw,2,"kW")),
@@ -687,11 +693,11 @@ function detSol(){
     isNum(I.kopt_tot)&&rad("Köpt från nätet totalt", f(I.kopt_tot,0,"kWh")),
     isNum(I.salt_tot)&&rad("Sålt till nätet totalt", f(I.salt_tot,0,"kWh")),
     isNum(DATA.sol_tot)&&rad("Producerat totalt", f(DATA.sol_tot,0,"kWh")),
-    isNum(DATA.sol_inkomst_idag)&&rad("Värde idag (Solis)", f(DATA.sol_inkomst_idag,1,"kr")),
+
   ].filter(Boolean);
   const tab = rows.length ? `<h4>Detaljer</h4><table class="kvt">${rows.join("")}</table>` : "";
   const up = DATA.sol_ok ? `<div class="sub" style="margin-top:.6rem">Hämtat från SolisCloud ${new Date(DATA.sol_ok).toLocaleTimeString("sv-SE",{hour:"2-digit",minute:"2-digit"})}</div>` : "";
-  return `<h2>Solceller</h2>${rad1}${kurvaHtml}${dagHtml}${manHtml}${tab}${up}`;
+  return `<h2>Solceller</h2>${rad1}${varde}${kurvaHtml}${dagHtml}${manHtml}${tab}${up}`;
 }
 
 /* Soltider mot gårdagen: +/- minuter (grönt när det blir ljusare) */

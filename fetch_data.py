@@ -251,6 +251,13 @@ def solis():
             u, a = _forst(det, f"uPv{i}"), _forst(det, f"iPv{i}")
             if u and u > 0:
                 strangar.append([i, round(u, 0), round(a or 0, 1)])
+        # Utan batteri/elmätare rapporterar Solis nollor – visa dem inte
+        har_batt = (_num(st.get("batteryCapacityEnergy")) or 0) > 0 or (_num(st.get("batteryTotalChargeEnergy")) or 0) > 0
+        for n in list(x):
+            if n.startswith("batt_") and not har_batt:
+                del x[n]
+            elif n in ("nat_kw", "hus_kw", "kopt_idag", "salt_idag", "hus_idag", "kopt_tot", "salt_tot", "hus_tot") and not x[n]:
+                del x[n]
         if strangar:
             x["strangar"] = strangar
         if x.get("dc_kw") is not None and str(det.get("pacStr") or det.get("pacUnit") or "").lower() == "w":
@@ -399,6 +406,25 @@ def tibber():
         except Exception:
             pass
     out["_prishour"] = prishour
+    # Såld el (om elmätaren rapporterar export): kWh och säljpris per timme
+    try:
+        qp = ("{ viewer { homes { id production(resolution: HOURLY, last: 768) "
+              "{ nodes { from to production profit unitPrice } } } } }")
+        jp = http(url, data=json.dumps({"query": qp}).encode(), headers={
+            "Authorization": "Bearer " + os.environ["TIBBER_TOKEN"], "Content-Type": "application/json"})
+        ph = next((x for x in jp["data"]["viewer"]["homes"] if x["id"] == h["id"]), None)
+        exp = {}
+        for n in ((ph or {}).get("production") or {}).get("nodes") or []:
+            if n.get("production") is None:
+                continue
+            sp = n.get("unitPrice")
+            if sp is None and n.get("profit") is not None and n["production"]:
+                sp = n["profit"] / n["production"]
+            exp[lokal(n).strftime("%Y-%m-%dT%H")] = (n["production"], sp)
+        out["_exphour"] = exp
+        print(f"  Tibber export: {len(exp)} timmar, summa {round(sum(v[0] for v in exp.values()), 1)} kWh")
+    except Exception as e:
+        print(f"  Tibber export: saknas ({type(e).__name__}: {e})")
 
     # Förbrukning/kostnad: idag, denna vecka (från måndag), denna månad
     idag = nu.date()
@@ -667,6 +693,53 @@ def vp_kostnad(data, prishour, nu_ts):
     data["vp_fran"] = min(vt)[:10]
 
 
+def sol_varde(data, prishour, nu_ts, exp=None):
+    """Värdet av solproduktionen till ditt faktiska Tibber-pris (timme för timme)."""
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Europe/Stockholm")
+    kurva = data.get("sol_kurva") or []
+    idag = datetime.fromtimestamp(nu_ts, tz).date()
+    if data.get("sol_kurva_datum") != idag.isoformat() or len(kurva) < 2:
+        return
+    tim = data.get("sol_timmar") or {}
+    for k in [k for k in tim if k[:10] == idag.isoformat()]:
+        del tim[k]
+    for (m0, kw), (m1, _) in zip(kurva, kurva[1:] + [[kurva[-1][0] + 5, 0]]):
+        h = int(m0 // 60)
+        tim[f"{idag.isoformat()}T{h:02d}"] = tim.get(f"{idag.isoformat()}T{h:02d}", 0) + kw * min(m1 - m0, 15) / 60
+    # prisreserv från Tibbers timpriser (öre -> kr)
+    pris = dict(prishour or {})
+    for lst in (data.get("pris_idag") or [], data.get("pris_imorgon") or []):
+        for p in lst:
+            if p.get("v") is not None:
+                pris.setdefault(p["t"][:13], p["v"] / 100)
+    grans = (datetime.fromtimestamp(nu_ts, tz) - timedelta(days=33)).strftime("%Y-%m-%dT%H")
+    tim = {k: round(v, 3) for k, v in tim.items() if k >= grans}
+    data["sol_timmar"] = tim
+    reserv = (data.get("pris_nu") or 0) / 100
+    res = {}
+    fran = {"idag": idag, "igar": idag - timedelta(days=1), "vecka": idag - timedelta(days=idag.weekday()), "manad": idag.replace(day=1)}
+    for namn, d0 in fran.items():
+        kwh = kr = eget = salt = kr_eget = kr_salt = 0.0
+        for k, v in tim.items():
+            if k[:10] >= d0.isoformat() and (namn != "igar" or k[:10] == d0.isoformat()):
+                p = pris.get(k, reserv)
+                e, sp = (exp or {}).get(k, (0.0, None))
+                e = min(max(e or 0.0, 0.0), v)
+                sp = sp if sp is not None else p
+                kwh += v
+                eget += v - e
+                salt += e
+                kr_eget += (v - e) * p
+                kr_salt += e * sp
+        res[namn] = {"kwh": round(kwh, 2), "kr": round(kr_eget + kr_salt, 1),
+                     "eget": round(eget, 2), "salt": round(salt, 2),
+                     "kr_eget": round(kr_eget, 1), "kr_salt": round(kr_salt, 1)}
+    data["sol_varde_export"] = bool(exp)
+    data["sol_varde"] = res
+    data["sol_varde_fran"] = min(tim)[:10]
+
+
 # ---------------- Huvudprogram ----------------
 def main():
     if "--list" in sys.argv:
@@ -679,7 +752,7 @@ def main():
     except Exception:
         data = {}
 
-    ok_nu, prishour = set(), {}
+    ok_nu, prishour, exp_nu = set(), {}, None
     for name, needs, fn in (
         ("Nibe", ("MYUPLINK_CLIENT_ID", "MYUPLINK_CLIENT_SECRET"), nibe),
         ("Solis", ("SOLIS_KEY_ID", "SOLIS_KEY_SECRET"), solis),
@@ -702,6 +775,9 @@ def main():
         try:
             res = fn()
             prishour = res.pop("_prishour", None) or prishour
+            exphour = res.pop("_exphour", None)
+            if exphour is not None:
+                exp_nu = exphour
             data.update(res)
             ok_nu.add(name)
             data[f"{name.lower()}_ok"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -715,6 +791,12 @@ def main():
             vp_kostnad(data, prishour, nu)
         except Exception as e:
             print(f"VP-kostnad: misslyckades ({type(e).__name__}: {e})")
+
+    if "Solis" in ok_nu:
+        try:
+            sol_varde(data, prishour, nu, exp_nu)
+        except Exception as e:
+            print(f"Solvärde: misslyckades ({type(e).__name__}: {e})")
 
     # Historik för små kurvor: en punkt per körning, senaste ~26 timmarna
     hist = data.setdefault("hist", {})
