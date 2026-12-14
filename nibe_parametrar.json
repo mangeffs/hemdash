@@ -347,6 +347,10 @@
 "OHPCF status",
 ""
 ],
+"32976": [
+"Comm fault to the WHIP card",
+""
+],
 "33405": [
 "id:33405",
 ""
@@ -582,6 +586,10 @@
 "781": [
 "Degree minutes",
 "DM"
+],
+"7867": [
+"BF1 EP14 Flow Input",
+"l/min"
 ],
 "7971": [
 "Electronic expansion valve",
